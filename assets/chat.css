@@ -193,9 +193,12 @@ html[data-chat-waiting]::after{content:"ask \00b7  " attr(data-chat-waiting);pos
 @media (hover:none){.rbchat-diagram-full[data-tip]::after{display:none}}
 @media (prefers-reduced-motion:reduce){.rbchat-diagram-full[data-tip]::after{transition:none}}
 .rbchat-diagram-box{overflow:auto;max-width:100%}
-.rbchat-diagram-box svg{display:block;max-width:none;height:auto}
-.rbchat-diagram-box a{cursor:pointer}
-.rbchat-diagram-box a:hover :is(rect,polygon,path),.rbchat-diagram-box a:focus-visible :is(rect,polygon,path){stroke-width:2px}
+/* What the viewer draws in a flow's box is left to it: the rules for a Mermaid picture's svg and
+   its links stop at the flow's element, so none of them reaches the library's canvas or its
+   logo. `:where` keeps each rule's weight as it was. */
+.rbchat-diagram-box svg:not(:where(.rbchat-flow *)){display:block;max-width:none;height:auto}
+.rbchat-diagram-box a:not(:where(.rbchat-flow *)){cursor:pointer}
+.rbchat-diagram-box a:not(:where(.rbchat-flow *)):hover :is(rect,polygon,path),.rbchat-diagram-box a:not(:where(.rbchat-flow *)):focus-visible :is(rect,polygon,path){stroke-width:2px}
 /* A node is a link, so its name reads as one: the family's link color, underlined on hover and
    keyboard focus. Mermaid writes its own per-render <style> with id-scoped selectors, which beats
    a class rule on specificity alone, so the color needs !important, and it paints a span inside
@@ -241,7 +244,55 @@ html[data-chat-waiting]::after{content:"ask \00b7  " attr(data-chat-waiting);pos
    its figure, so in the dialog the zoom has it whole. */
 figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1.4rem}
 .rbchat-diagram-fit .rbchat-diagram-box{overflow:hidden; cursor:zoom-in}
-.rbchat-diagram-fit .rbchat-diagram-box svg{max-width:100%; height:auto; margin:0 auto}
+.rbchat-diagram-fit .rbchat-diagram-box svg:not(:where(.rbchat-flow *)){max-width:100%; height:auto; margin:0 auto}
+/* A flow drawn by the viewer, which chat.js fits to the box's width and gives the drawing's
+   height to scale. The drawing that replaces it is made out of sight in the same box, so a
+   theme change swaps one for the other with no moment of an empty box. */
+.rbchat-diagram-flow{position:relative}
+.rbchat-flow{position:relative; width:100%}
+.rbchat-flow-next{position:absolute; top:0; left:0; height:0; overflow:hidden; visibility:hidden}
+/* On a dark page, the plate behind the library's logo: the light theme's ground, the value of
+   --ground under [data-theme="light"] in the tokens, which no token on a dark page holds. Under
+   the logo in the stacking order and over the drawing, which leaves the logo's corner free. */
+.rbchat-flow-plate{position:absolute; z-index:1; background:#FAF9F5; border-radius:4px}
+/* An element of a flow is a link, as a Mermaid picture's node is. Its name takes the family's
+   link color from the rule for a linked node's text above (`.rbchat-diagram-box svg a text`),
+   which reaches the flow's links in the column and in the dialog alike; the library writes a
+   label's color on the text itself, which that rule's !important outweighs. Here only what a
+   flow's link needs beyond it: the underline on hover and keyboard focus, on the text the library
+   draws, which has no name span to scope it to. The rules stop at the drawing's svg, so the
+   logo's link, which holds an svg and stands in none, is not one they reach. */
+.rbchat-flow svg a{cursor:pointer}
+/* The cursor says what a click does, and a hand stands only over a link. The library gives its
+   hit areas the editor's four-way move cursor, for dragging a shape, which nothing here does, so
+   in a flow they take the cursor of what lies under them: a link's pointer, and elsewhere the
+   canvas's own default arrow, set on its svg, which its labels inherit too rather than showing
+   the text cursor over words no one selects; zoom-in where the answer's pictures are fitted and
+   a click opens one. In the dialog too, the drag that pans shows the arrow, over a link as well,
+   since a drag follows none; the library marks that drag on the page's body. Each rule outweighs
+   the library's by one class. */
+.rbchat-flow .djs-element .djs-hit-all,.rbchat-flow .djs-element .djs-hit-stroke,.rbchat-flow .djs-element .djs-hit-click-stroke,.rbchat-flow .djs-element .djs-hit-no-move{cursor:inherit}
+.rbchat-flow svg{cursor:default}
+.rbchat-diagram-fit .rbchat-flow svg{cursor:zoom-in}
+.djs-cursor-grab .rbchat-flow-box .rbchat-flow svg a{cursor:default}
+/* The flow's pool and a seat's lane link over their name alone (chat.js `namedOnly`): the
+   library's hit over the whole box takes no pointer, so a press there reaches the canvas beneath,
+   which is no link, and the strip of ours over the name takes it. */
+.rbchat-flow svg a.rbchat-flow-named .djs-hit{pointer-events:none}
+.rbchat-flow svg a:hover text,.rbchat-flow svg a:focus-visible text{text-decoration-line:underline}
+.rbchat-flow svg a:focus-visible{outline:2px solid var(--c-mid); outline-offset:2px}
+/* In the dialog the flow fills the sheet, which its own viewer zooms and pans. */
+.rbchat-flow-box{position:relative; overflow:hidden}
+.rbchat-flow-box .rbchat-flow{height:100%}
+/* There the fingers move and zoom the drawing, so the browser's own touch scrolling and zoom are
+   off over its canvas, and only there: in the column a finger still scrolls the conversation. */
+.rbchat-flow-box .djs-container{touch-action:none}
+/* Saving the file stands under the picture, a link as quiet as the reading line until it is
+   pointed at. */
+.rbchat-diagram-file{margin:.35rem .1rem 0; font-size:.8rem; line-height:1.4}
+.rbchat-diagram-save{color:var(--dim); text-decoration:none; border-radius:4px}
+.rbchat-diagram-save:hover,.rbchat-diagram-save:focus-visible{color:var(--ink); text-decoration:underline; outline:none}
+.rbchat-diagram-save:focus-visible{outline:2px solid var(--c-mid); outline-offset:2px}
 .rbchat-diagram-box pre{margin:.3rem 0 0;white-space:pre-wrap;font-family:"Plex Mono",ui-monospace,Menlo,monospace;font-size:.78rem;color:var(--ink)}
 /* A picture's full screen is the family's one modal (modal.css). What the picture brings to it:
    the zoom controls in the modal's head, and its box filling the modal's body. */
@@ -261,12 +312,13 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
 @media (prefers-reduced-motion:reduce){.rbchat-modal-zoom button[data-tip]::after{transition:none}}
 /* The box takes whatever the head leaves, inset as the model page's stage is. In the modal it is
    a viewport the picture is moved in by chat.js's zoom, not a box that scrolls: the browser's
-   own scrolling and pinching would fight the gestures. */
+   own scrolling and pinching would fight the gestures. A hand stands only over a link, in every
+   picture: the box shows the arrow on its ground, and while a drag pans it, which follows no
+   link, over the links too. */
 .rbmodal-body > .rbchat-diagram-box{flex:1 1 auto; min-height:0; margin:1rem 1.2rem 1.2rem}
-.rbmodal-body .rbchat-diagram-box.rbchat-zoom{overflow:hidden; touch-action:none; cursor:grab;
+.rbmodal-body .rbchat-diagram-box.rbchat-zoom{overflow:hidden; touch-action:none; cursor:default;
   user-select:none; -webkit-user-select:none}
-.rbmodal-body .rbchat-diagram-box.rbchat-panning{cursor:grabbing}
-.rbmodal-body .rbchat-diagram-box.rbchat-panning a{cursor:grabbing}
+.rbmodal-body .rbchat-diagram-box.rbchat-panning a{cursor:default}
 @media (max-width: 860px){ .rbmodal-body > .rbchat-diagram-box{margin:.5rem} }
 /* The intro: the lockup as /cli/ prints its banner, a hello, the notice as a comment, and the menus. */
 .rbchat-intro{display:flex;flex-direction:column}

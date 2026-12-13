@@ -21,11 +21,17 @@
 // The panel is drawn as the tooling's terminal: a fresh conversation opens on the page's own
 // lockup, a hello and numbered menus, a question prints at a prompt, and the command line takes a
 // number, /new, /clear, /help and the up arrow, none of which reaches the chat host.
-// Each picture the host drew arrives as its own event; all of them are drawn under the answer by
-// Mermaid, in order and fitted to the log when there are several. Mermaid is fetched from beside
-// this file the first time a picture arrives; each node links where the cite line would, or a
-// type to its schema's file where the host names one, and the picture is kept with its answer
-// in the tab like the rest of the turn.
+// Each picture the host drew arrives as its own event and is drawn under the answer, in order
+// and fitted to the log when there are several. Mermaid draws it, fetched from beside this file
+// the first time a picture arrives; each node links where the cite line would, or a type to its
+// schema's file where the host names one, and the picture is kept with its answer in the tab like
+// the rest of the turn. A flow that comes with its file is drawn instead by the flow viewer,
+// fetched from beside this file the first time such a picture arrives: its lanes as strips, each
+// element the host names a link, still in the log and navigable in Expand, and a link under it
+// that saves the file. A viewer that does not load, or a file it cannot draw whole, leaves the
+// picture to Mermaid and its source. A flow is kept for the tab as its file; where the tab's
+// storage is full, the kept drawings go first, then the oldest flows' files, and a flow that
+// gave up its file is drawn from its source on the next page.
 // A page may carry a picture of its own too, written when its site builds: a figure with
 // `data-diagram` and the picture as JSON inside it, drawn the same way once it nears the
 // screen, whether or not the tag names a chat. Expanded, any picture zooms and pans.
@@ -78,6 +84,8 @@
 //   rbChat.graphHref(model, id)        the embedded graph's address
 //   rbChat.entityOf(href, model)       the entity a link into the model names, or null
 //   rbChat.graphTarget(href, model, here)  the place a link on any page names in the graph, or null
+//   rbChat.giveUpFile(turns)           the oldest kept flow's file given up, true where there was one
+//   rbChat.storageFull(error)          whether a store refused a write for want of room
 //
 // An empty conversation, once the panel is shown, offers three questions as a way in in its
 // intro, three of the site's own model's entities of type `question`, picked at random for that
@@ -161,7 +169,8 @@
       graph: { head: "graph · {title}", failed: "The graph could not be drawn here; the model page has it." },
       try: {
         metaModel: "Show me the meta-model", metaModelGets: "a diagram of the types and how they refer to each other",
-        process: "Walk me through the {name} process", processGets: "its steps as a flow, the loops back included",
+        process: "Walk me through the {name} process", processGets: "its phases, the loops back included",
+        flow: "Show me the flow {name}", flowGets: "its steps in their lanes, and where the path splits",
         organization: "Show me the organization", organizationGets: "its units as a chart, with who leads each and who sits in it",
         landscape: "Show me the landscape of {name}", landscapeGets: "what it runs on, what it connects to and the data it keeps",
         usecase: "Show me the use case {name}", usecaseGets: "who it serves, what it includes and what it asks of the product",
@@ -173,7 +182,7 @@
       github: "{title} on GitHub", commit: "commit {sha}",
       modalClose: "Close \u00b7 Esc",
       ask: { from: "The link you opened asks:", label: "A question from the link you opened", send: "Send", edit: "Edit", discard: "Discard" },
-      diagram: { concepts: "Concepts", process: "Process", neighborhood: "Connections", schema: "Meta-model", context: "Context map", aggregate: "Aggregate", flow: "Flow", lifecycle: "Lifecycle", organization: "Organization", system: "Landscape", holds: "Data held", usecase: "Use case", scenario: "Scenario", requirements: "Requirements", reading: { context: "One-way arrows run from upstream to downstream; each arrow names the pattern between the two contexts.", aggregate: "The root holds what the diamonds join; the dashed arrows are the events it emits.", flow: "Solid arrows are commands sent to the aggregate, dashed arrows the events it emits; a box names the condition of each branch.", lifecycle: "Each arrow is a step from one state to the next, labeled with the command that takes it where there is one.", organization: "Solid arrows run from a lead to the leads below; a dashed line joins staff to the head they serve; a dashed box is an open position, beside a lead the search for a successor; agents stand in the shaded frame, and a dotted arrow from a person to an agent says who directs it, where an agent with no arrow is directed by everyone in the frame.", system: "Solid arrows run from the system the data comes from to the one that takes it, labeled with the interface, what is carried and how; a dotted line joins a system to what it runs on; a rounded box is a service the system provides; a cylinder is data it holds, by a heavy arrow where its copy leads, a solid one where it writes and a dotted one where it only reads.", holds: "Each cylinder is data kept of the concept named under it; a heavy arrow marks the system whose copy leads, a solid one a system that writes a copy of its own, a dotted one a system that only reads.", usecase: "The actor stands outside the frame, which is the use case's scope; a dashed arrow runs from a use case to one its steps include, a solid one to a feature it asks something of; a hexagon is a requirement it is held to, with a heavy border where it must and a dashed one where it may.", scenario: "The rounded box is the trigger; each box is a step, in order, with who acts; a dashed box is an extension, the condition first and what happens then.", requirements: "A hexagon is a requirement, with a heavy border where it must and a dashed one where it may, in a frame for its kind; an arrow runs to what it applies to, a dotted one to a rule it follows." }, expand: "Open full screen", shut: "Close full screen", zoomIn: "Zoom in", zoomOut: "Zoom out", fit: "Fit", fitTip: "Fit to the screen", failed: "The diagram could not be drawn; this is its source." },
+      diagram: { concepts: "Concepts", process: "Process", neighborhood: "Connections", schema: "Meta-model", context: "Context map", aggregate: "Aggregate", flow: "Commands and events", steps: "Flow", lifecycle: "Lifecycle", organization: "Organization", system: "Landscape", holds: "Data held", usecase: "Use case", scenario: "Scenario", requirements: "Requirements", reading: { context: "One-way arrows run from upstream to downstream; each arrow names the pattern between the two contexts.", aggregate: "The root holds what the diamonds join; the dashed arrows are the events it emits.", flow: "Solid arrows are commands sent to the aggregate, dashed arrows the events it emits; a box names the condition of each branch.", steps: "Read it left to right. A diamond is where the path splits or comes together, and a dashed arrow is a message.", lifecycle: "Each arrow is a step from one state to the next, labeled with the command that takes it where there is one.", organization: "Solid arrows run from a lead to the leads below; a dashed line joins staff to the head they serve; a dashed box is an open position, beside a lead the search for a successor; agents stand in the shaded frame, and a dotted arrow from a person to an agent says who directs it, where an agent with no arrow is directed by everyone in the frame.", system: "Solid arrows run from the system the data comes from to the one that takes it, labeled with the interface, what is carried and how; a dotted line joins a system to what it runs on; a rounded box is a service the system provides; a cylinder is data it holds, by a heavy arrow where its copy leads, a solid one where it writes and a dotted one where it only reads.", holds: "Each cylinder is data kept of the concept named under it; a heavy arrow marks the system whose copy leads, a solid one a system that writes a copy of its own, a dotted one a system that only reads.", usecase: "The actor stands outside the frame, which is the use case's scope; a dashed arrow runs from a use case to one its steps include, a solid one to a feature it asks something of; a hexagon is a requirement it is held to, with a heavy border where it must and a dashed one where it may.", scenario: "The rounded box is the trigger; each box is a step, in order, with who acts; a dashed box is an extension, the condition first and what happens then.", requirements: "A hexagon is a requirement, with a heavy border where it must and a dashed one where it may, in a frame for its kind; an arrow runs to what it applies to, a dotted one to a rule it follows." }, expand: "Open full screen", save: "Save the file", shut: "Close full screen", zoomIn: "Zoom in", zoomOut: "Zoom out", fit: "Fit", fitTip: "Fit to the screen", failed: "The diagram could not be drawn; this is its source." },
       refusal: {
         too_long: "That message is over 1,000 characters.",
         too_much: "The conversation has grown too long to send; start a new one.",
@@ -224,7 +233,8 @@
       graph: { head: "Graph · {title}", failed: "Der Graph liess sich hier nicht zeichnen; die Modellseite zeigt ihn." },
       try: {
         metaModel: "Zeig mir das Meta-Modell", metaModelGets: "ein Diagramm der Typen und wie sie aufeinander verweisen",
-        process: "Zeig mir den Prozess {name} Schritt für Schritt", processGets: "die Schritte als Ablauf, samt Rücksprüngen",
+        process: "Zeig mir den Prozess {name}", processGets: "seine Phasen, samt Rücksprüngen",
+        flow: "Zeig mir den Ablauf {name}", flowGets: "seine Schritte in ihren Lanes und wo sich der Pfad verzweigt",
         organization: "Zeig mir die Organisation", organizationGets: "die Einheiten als Organigramm: wer sie jeweils leitet und wer dazugehört",
         landscape: "Zeig mir die Landschaft von {name}", landscapeGets: "worauf das System läuft, womit es verbunden ist und welche Daten es hält",
         usecase: "Zeig mir den Anwendungsfall {name}", usecaseGets: "wem er dient, was er einbindet und was er vom Produkt verlangt",
@@ -236,7 +246,7 @@
       github: "{title} auf GitHub", commit: "Commit {sha}",
       modalClose: "Schliessen \u00b7 Esc",
       ask: { from: "Der Link, den du geöffnet hast, enthält diese Frage:", label: "Eine Frage aus dem Link, den du geöffnet hast", send: "Senden", edit: "Bearbeiten", discard: "Verwerfen" },
-      diagram: { concepts: "Konzepte", process: "Prozess", neighborhood: "Verbindungen", schema: "Meta-Modell", context: "Context Map", aggregate: "Aggregat", flow: "Ablauf", lifecycle: "Lebenszyklus", organization: "Organisation", system: "Landschaft", holds: "Datenbestand", usecase: "Anwendungsfall", scenario: "Szenario", requirements: "Anforderungen", reading: { context: "Einfache Pfeile laufen vom Upstream- zum Downstream-Kontext; jeder Pfeil nennt das Muster zwischen den beiden Kontexten.", aggregate: "Die Wurzel des Aggregats hält, was die Rauten verbinden; die gestrichelten Pfeile sind die Ereignisse, die sie auslöst.", flow: "Durchgezogene Pfeile sind Befehle an das Aggregat, gestrichelte die Ereignisse, die es auslöst; ein Kasten nennt die Bedingung jedes Zweigs.", lifecycle: "Jeder Pfeil ist ein Schritt von einem Zustand zum nächsten, beschriftet mit dem Befehl, der ihn auslöst, wo es einen gibt.", organization: "Durchgezogene Pfeile laufen von einer Führungskraft zu den Führungskräften darunter; eine gestrichelte Linie verbindet eine Stabsstelle mit der Leitung, der sie zuarbeitet; ein gestrichelter Kasten ist eine offene Stelle, neben einer Führungskraft die Suche nach ihrer Nachfolge; Software-Agenten stehen im farbig hinterlegten Rahmen, und ein gepunkteter Pfeil von einer Person zu einem Agenten sagt, wer ihn steuert; ein Agent ohne Pfeil wird von allen im Rahmen gesteuert.", system: "Durchgezogene Pfeile laufen vom System, aus dem die Daten stammen, zum System, das sie übernimmt, beschriftet mit der Schnittstelle und mit dem, was übertragen wird und wie; eine gepunktete Linie verbindet ein System mit dem, worauf es läuft; ein abgerundeter Kasten ist ein Service, den das System bereitstellt; ein Zylinder ist ein Datenbestand, den es hält – mit einem dicken Pfeil, wo seine Kopie führend ist, einem durchgezogenen, wo es schreibt, und einem gepunkteten, wo es nur liest.", holds: "Jeder Zylinder ist ein Datenbestand zum darunter genannten Konzept; ein dicker Pfeil markiert das System, dessen Kopie führend ist, ein durchgezogener ein System, das eine eigene Kopie schreibt, ein gepunkteter ein System, das nur liest.", usecase: "Der Rahmen ist der Geltungsbereich des Anwendungsfalls, und der Akteur steht ausserhalb; ein gestrichelter Pfeil läuft von einem Anwendungsfall zu einem anderen, den seine Schritte einbinden, ein durchgezogener zu einem Feature, von dem er etwas verlangt; ein Sechseck ist eine Anforderung, die für den Anwendungsfall gilt, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt.", scenario: "Der abgerundete Kasten ist der Auslöser; die Kästen sind die Schritte in ihrer Reihenfolge, und jeder nennt, wer handelt; ein gestrichelter Kasten ist eine Erweiterung: zuerst die Bedingung, dann, was geschieht.", requirements: "Ein Sechseck ist eine Anforderung, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt; der Rahmen um sie nennt ihre Art; ein Pfeil läuft zu dem, wofür sie gilt, ein gepunkteter zu einer Regel, der sie folgt." }, expand: "Im Vollbild öffnen", shut: "Vollbild schliessen", zoomIn: "Vergrössern", zoomOut: "Verkleinern", fit: "Einpassen", fitTip: "Auf den Bildschirm einpassen", failed: "Das Diagramm konnte nicht gezeichnet werden; dies ist seine Quelle." },
+      diagram: { concepts: "Konzepte", process: "Prozess", neighborhood: "Verbindungen", schema: "Meta-Modell", context: "Context Map", aggregate: "Aggregat", flow: "Befehle und Ereignisse", steps: "Ablauf", lifecycle: "Lebenszyklus", organization: "Organisation", system: "Landschaft", holds: "Datenbestand", usecase: "Anwendungsfall", scenario: "Szenario", requirements: "Anforderungen", reading: { context: "Einfache Pfeile laufen vom Upstream- zum Downstream-Kontext; jeder Pfeil nennt das Muster zwischen den beiden Kontexten.", aggregate: "Die Wurzel des Aggregats hält, was die Rauten verbinden; die gestrichelten Pfeile sind die Ereignisse, die sie auslöst.", flow: "Durchgezogene Pfeile sind Befehle an das Aggregat, gestrichelte die Ereignisse, die es auslöst; ein Kasten nennt die Bedingung jedes Zweigs.", steps: "Lies das Diagramm von links nach rechts. Eine Raute markiert, wo sich der Pfad verzweigt oder wo er zusammenläuft, und ein gestrichelter Pfeil ist eine Nachricht.", lifecycle: "Jeder Pfeil ist ein Schritt von einem Zustand zum nächsten, beschriftet mit dem Befehl, der ihn auslöst, wo es einen gibt.", organization: "Durchgezogene Pfeile laufen von einer Führungskraft zu den Führungskräften darunter; eine gestrichelte Linie verbindet eine Stabsstelle mit der Leitung, der sie zuarbeitet; ein gestrichelter Kasten ist eine offene Stelle, neben einer Führungskraft die Suche nach ihrer Nachfolge; Software-Agenten stehen im farbig hinterlegten Rahmen, und ein gepunkteter Pfeil von einer Person zu einem Agenten sagt, wer ihn steuert; ein Agent ohne Pfeil wird von allen im Rahmen gesteuert.", system: "Durchgezogene Pfeile laufen vom System, aus dem die Daten stammen, zum System, das sie übernimmt, beschriftet mit der Schnittstelle und mit dem, was übertragen wird und wie; eine gepunktete Linie verbindet ein System mit dem, worauf es läuft; ein abgerundeter Kasten ist ein Service, den das System bereitstellt; ein Zylinder ist ein Datenbestand, den es hält – mit einem dicken Pfeil, wo seine Kopie führend ist, einem durchgezogenen, wo es schreibt, und einem gepunkteten, wo es nur liest.", holds: "Jeder Zylinder ist ein Datenbestand zum darunter genannten Konzept; ein dicker Pfeil markiert das System, dessen Kopie führend ist, ein durchgezogener ein System, das eine eigene Kopie schreibt, ein gepunkteter ein System, das nur liest.", usecase: "Der Rahmen ist der Geltungsbereich des Anwendungsfalls, und der Akteur steht ausserhalb; ein gestrichelter Pfeil läuft von einem Anwendungsfall zu einem anderen, den seine Schritte einbinden, ein durchgezogener zu einem Feature, von dem er etwas verlangt; ein Sechseck ist eine Anforderung, die für den Anwendungsfall gilt, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt.", scenario: "Der abgerundete Kasten ist der Auslöser; die Kästen sind die Schritte in ihrer Reihenfolge, und jeder nennt, wer handelt; ein gestrichelter Kasten ist eine Erweiterung: zuerst die Bedingung, dann, was geschieht.", requirements: "Ein Sechseck ist eine Anforderung, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt; der Rahmen um sie nennt ihre Art; ein Pfeil läuft zu dem, wofür sie gilt, ein gepunkteter zu einer Regel, der sie folgt." }, expand: "Im Vollbild öffnen", save: "Datei speichern", shut: "Vollbild schliessen", zoomIn: "Vergrössern", zoomOut: "Verkleinern", fit: "Einpassen", fitTip: "Auf den Bildschirm einpassen", failed: "Das Diagramm konnte nicht gezeichnet werden; dies ist seine Quelle." },
       refusal: {
         too_long: "Diese Nachricht ist länger als 1’000 Zeichen.",
         too_much: "Das Gespräch ist zu lang geworden, um es zu senden; beginne ein neues.",
@@ -807,6 +817,30 @@
     return true;
   }
 
+  // A flow is kept with its turn as the event it was drawn from, its file and its elements with
+  // it, so the next page draws it again from the file, as Mermaid pictures are kept as their
+  // drawings among the pictures. A file runs to tens of kilobytes, and the tab's storage is
+  // small: where it is full, the oldest picture that still has its file gives the file up, and
+  // with it the elements, which name what is in the file, and keeps its Mermaid source, from
+  // which the next page draws it. The turn takes a copy without them, so the figure on this
+  // page, which holds the event itself, keeps its file and its drawing: nothing changes its kind
+  // under the visitor's eyes. True where a file was given up, false where none is left.
+  function giveUpFile(turns){
+    for (var i = 0; i < turns.length; i++) {
+      var list = turns[i] && Array.isArray(turns[i].diagrams) ? turns[i].diagrams : [];
+      for (var j = 0; j < list.length; j++) {
+        var d = list[j];
+        if (!d || typeof d.xml !== "string") continue;
+        var copy = {};
+        Object.keys(d).forEach(function(k){ if (k !== "xml" && k !== "elements") copy[k] = d[k]; });
+        list[j] = copy;
+        return true;
+      }
+    }
+    return false;
+  }
+  // A store that refused a write for want of room, by the names browsers give that refusal.
+  function storageFull(e){ return !!e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED"); }
   // Every place the conversation changes calls keep(), so the control follows it from here and
   // no caller has to remember a second line.
   function keep(){
@@ -815,7 +849,31 @@
       // A panel left open with nothing asked yet, fresh or just reset, is kept too, so the next
       // page shows it open; only an empty conversation behind a closed panel leaves nothing.
       if (!messages.length && !(panel && !panel.hidden)) { sessionStorage.removeItem(STORE_KEY); return; }
-      sessionStorage.setItem(STORE_KEY, JSON.stringify({ open: !!(panel && !panel.hidden), turns: turns, at: reading || (panel && !panel.hidden ? place(log) : null), next: qBox ? qPicked : null, pick: introPick }));
+      // A full store first gives up the drawings kept among the pictures, oldest first, since the
+      // next page draws each again from its source; then the oldest flows' files, one at a time,
+      // which nothing can fetch again; and only where neither is left is the conversation not
+      // kept. The files are given up on a copy of the turns, taken into the conversation only once
+      // a write succeeds, so a store that stays full whatever is given up leaves the turns in
+      // memory as the page shows them, and a later write, once there is room, keeps their files.
+      var slim = turns;
+      for (;;) {
+        try {
+          sessionStorage.setItem(STORE_KEY, JSON.stringify({ open: !!(panel && !panel.hidden), turns: slim, at: reading || (panel && !panel.hidden ? place(log) : null), next: qBox ? qPicked : null, pick: introPick }));
+          if (slim !== turns) slim.forEach(function(t, i){ if (t !== turns[i]) turns[i].diagrams = t.diagrams; });
+          return;
+        } catch (e) {
+          if (!storageFull(e)) throw e;
+          if (dropKeptPicture()) continue;
+          if (slim === turns) slim = turns.map(function(t){
+            if (!t || !Array.isArray(t.diagrams)) return t;
+            var c = {};
+            Object.keys(t).forEach(function(k){ c[k] = t[k]; });
+            c.diagrams = t.diagrams.slice();
+            return c;
+          });
+          if (!giveUpFile(slim)) throw e;
+        }
+      }
     } catch (e) {}
   }
 
@@ -1059,16 +1117,16 @@
     return i >= 0 && i < rows.length ? rows[i] : t;
   }
   // The Try rows: what the chat is built to answer, each with what comes back. The meta-model
-  // always, then two of what the model holds, picked at random: one of its processes, its
-  // organization where it holds a group, the landscape of one of its systems, one of its use
+  // always, then two of what the model holds, picked at random: one of its processes, one of its
+  // flows, its organization where it holds a group, the landscape of one of its systems, one of its use
   // cases, what one of its products is held to where it holds a requirement, and a list of a
   // kind it holds at least three of, the first in LIST_TYPES' order. No row names what the model
   // does not have, and a model that holds only a process and a list is offered both, as before.
   var LIST_TYPES = ["kpi", "seat", "product", "decision", "value"];
   var TRY_ROWS = 3;
-  // What a row asks about by name, a name short enough to stand in a row: a use case and a
-  // product as the model names them, and a system as connected() chooses it.
-  var NAMED_TYPES = ["use-case", "product"], NAME_LIMIT = 120;
+  // What a row asks about by name, a name short enough to stand in a row: a use case, a product
+  // and a flow as the model names them, and a system as connected() chooses it.
+  var NAMED_TYPES = ["use-case", "product", "flow"], NAME_LIMIT = 120;
   // The systems a landscape row may name: those the model writes a connection on, since a
   // landscape is what a system takes its data from and one that takes none draws alone; where
   // the model writes no connection at all, every system.
@@ -1095,6 +1153,7 @@
     function one(list){ return pick(list, 1, rnd)[0]; }
     var ps = Array.isArray(f.processes) ? f.processes : [];
     if (ps.length) pool.push({ key: "process", name: one(ps) });
+    if (named("flow").length) pool.push({ key: "flow", name: one(named("flow")) });
     if ((counts.group || 0) >= 1) pool.push({ key: "organization" });
     if (named("system").length) pool.push({ key: "landscape", name: one(named("system")) });
     if (named("use-case").length) pool.push({ key: "usecase", name: one(named("use-case")) });
@@ -1139,7 +1198,7 @@
   // The rows a number picks, as the keys line and /help name them: none, one, or a range.
   function rangeOf(n){ return n > 1 ? "1-" + n : n === 1 ? "1" : ""; }
 
-  window.rbChat = { md: md, readEvents: readEvents, strings: strings, link: link, refocus: refocus, asked: asked, linkQuestion: linkQuestion, nameLinks: nameLinks, heard: heard, when: when, refusalText: refusalText, citeLine: citeLine, iconOf: iconOf, pick: pick, unasked: unasked, sayIn: sayIn, asTitles: asTitles, answerLang: answerLang, spread: spread, mentioned: mentioned, mermaidConfig: mermaidConfig, nodeElement: nodeElement, diagramCaption: diagramCaption, nodeHref: nodeHref, oriented: oriented, follow: follow, place: place, placed: placed, lockupOf: lockupOf, command: command, backendsOf: backendsOf, CHAT_MODELS: CHAT_MODELS, CHAT_EFFORTS: CHAT_EFFORTS, grantedModels: grantedModels, authorizeUrl: authorizeUrl, returnOf: returnOf, lapsed: lapsed, claimsOf: claimsOf, picked: picked, tryPick: tryPick, connected: connected, tryRows: tryRows, commitOf: commitOf, seconds: seconds, rangeOf: rangeOf, versionsOf: versionsOf, graphHref: graphHref, entityOf: entityOf, graphTarget: graphTarget };
+  window.rbChat = { md: md, readEvents: readEvents, strings: strings, link: link, refocus: refocus, asked: asked, linkQuestion: linkQuestion, nameLinks: nameLinks, heard: heard, when: when, refusalText: refusalText, citeLine: citeLine, iconOf: iconOf, pick: pick, unasked: unasked, sayIn: sayIn, asTitles: asTitles, answerLang: answerLang, spread: spread, mentioned: mentioned, mermaidConfig: mermaidConfig, nodeElement: nodeElement, diagramCaption: diagramCaption, nodeHref: nodeHref, oriented: oriented, follow: follow, place: place, placed: placed, lockupOf: lockupOf, command: command, backendsOf: backendsOf, CHAT_MODELS: CHAT_MODELS, CHAT_EFFORTS: CHAT_EFFORTS, grantedModels: grantedModels, authorizeUrl: authorizeUrl, returnOf: returnOf, lapsed: lapsed, claimsOf: claimsOf, picked: picked, tryPick: tryPick, connected: connected, tryRows: tryRows, commitOf: commitOf, seconds: seconds, rangeOf: rangeOf, versionsOf: versionsOf, graphHref: graphHref, entityOf: entityOf, graphTarget: graphTarget, giveUpFile: giveUpFile, storageFull: storageFull };
 
   // ─── The page ─────────────────────────────────────────────────────────────────────────────
   var tag = document.currentScript;
@@ -1204,6 +1263,427 @@
     var root = getComputedStyle(at || document.documentElement), body = document.body ? getComputedStyle(document.body) : null;
     return function(name){ return name === "font" ? (body ? body.fontFamily : "") : root.getPropertyValue(name); };
   }
+
+  // ─── A flow's file ────────────────────────────────────────────────────────────────────────
+  // A flow arrives with its file beside its Mermaid source, and the file is drawn by the viewer
+  // vendored beside this file: its lanes as strips and each step in the shape the standard
+  // gives it, which the source cannot draw. The viewer is fetched as Mermaid is, from the same
+  // folder, the first time a flow arrives and never before. Whatever goes wrong on the way, a
+  // viewer that does not load, a file it refuses or one it cannot draw whole, the picture is
+  // drawn from its Mermaid source as any other, so a visitor sees a picture and never a failure
+  // the source could have spared them. The file itself is never changed.
+  var viewerLoad = null;
+  function loadViewer(){
+    if (!viewerLoad) viewerLoad = new Promise(function(resolve, reject){
+      var added = [];
+      function fetched(node){
+        added.push(node);
+        return new Promise(function(ok, no){ node.onload = ok; node.onerror = no; document.head.appendChild(node); });
+      }
+      function sheet(file){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = new URL(file, tag.src).href; return fetched(l); }
+      var s = document.createElement("script");
+      s.src = new URL("flow-viewer.min.js", tag.src).href;
+      // A failed fetch is not remembered: what was added goes, and the next flow tries again.
+      function fail(){
+        added.forEach(function(n){ if (n.parentNode) n.parentNode.removeChild(n); });
+        viewerLoad = null;
+        reject(new Error("the viewer did not load"));
+      }
+      Promise.all([sheet("flow-viewer-diagram.css"), sheet("flow-viewer.css"), fetched(s)]).then(function(){
+        // `BpmnJS` is the library's own global, the name its bundle sets on window. It and two
+        // names in drawFlow are the library's API and none of ours: `bpmnRenderer`, its
+        // renderer's configuration key, and `bpmnElement`, the property by which a drawn shape
+        // names the element it draws.
+        var Viewer = window.BpmnJS;
+        if (typeof Viewer === "function") resolve(Viewer); else fail();
+      }, fail);
+    });
+    return viewerLoad;
+  }
+  // The drawing's margin, and how far the plate reaches past the logo on each side, in pixels.
+  var FLOW_PAD = 8, PLATE_PAD = 4, SVG_NS = "http://www.w3.org/2000/svg";
+  // In the column a flow is read in passing, as the answer around it is: the wheel scrolls the
+  // conversation and a drag moves nothing. The viewer the library bundles navigates, and keeps
+  // the modules that do it, the wheel's zoom, the drag's move and the keys, as a list of their
+  // own; made with its module list less that one, it is the library's plain viewer. Its selection
+  // module goes too, the one that declares the `selection` service, since a click in the column
+  // would only mark an element that nothing then uses; of what that module brings with it, the
+  // module that declares `interactionEvents` stays, since it is what lets a pointer reach an
+  // element, and so its link, at all. The dialog's viewer takes them all.
+  function stillModules(Viewer){
+    var navigating = Viewer.prototype._navigationModules || [], kept = [], pointer = [];
+    (Viewer.prototype._modules || []).forEach(function(m){
+      if (navigating.indexOf(m) >= 0) return;
+      if (own(m, "selection")) { (m.__depends__ || []).forEach(function(x){ if (own(x, "interactionEvents")) pointer.push(x); }); return; }
+      kept.push(m);
+    });
+    return kept.concat(pointer);
+  }
+  // A viewer made in `host`, in the colors read where `at` stands, as Mermaid's are, and taken by
+  // the renderer when it is made: a raised surface for a shape, a line for its edge and ink for
+  // a name. The labels take the page's font.
+  function flowViewer(Viewer, host, at, still){
+    var read = tokenReader(at);
+    function v(name){ return String(read(name) || "").trim() || DARK[name]; }
+    var font = String(read("font") || "").trim() || "ui-sans-serif, system-ui, sans-serif", options = {
+      container: host,
+      bpmnRenderer: { defaultFillColor: v("--raise"), defaultStrokeColor: v("--dim"), defaultLabelColor: v("--ink") },
+      textRenderer: { defaultStyle: { fontFamily: font, fontSize: 12, fontWeight: "normal", lineHeight: 1.25 }, externalStyle: { fontFamily: font, fontSize: 12, lineHeight: 1.25 } }
+    };
+    if (still) options.modules = stillModules(Viewer);
+    return new Viewer(options);
+  }
+  // Whether the viewer drew the file whole: no warning names an element it left undrawn, the
+  // drawing holds more than its root, and every step the picture names has a shape. A picture
+  // missing a step would tell the visitor less than the source does. All of it is read from
+  // what the viewer drew, not measured on the page, since a restored answer's box may not stand
+  // in the page yet.
+  function drawnWhole(viewer, result, d){
+    var drawn = viewer.get("elementRegistry");
+    // A warning names an element by the file's id, or a drawing's shape by the element it
+    // draws: a warning of the file's reading carries it as `element`, one of the drawing's
+    // as `context.element`.
+    var missing = (result && result.warnings || []).some(function(w){
+      var e = w && (w.element || (w.context && w.context.element)), at = e && (e.bpmnElement || e);
+      return !!(at && at.id) && !drawn.get(at.id);
+    });
+    var steps = Object.create(null);
+    (Array.isArray(d.nodes) ? d.nodes : []).forEach(function(n){ if (n && n.type === "step" && n.id) steps[n.id] = true; });
+    var empty = !drawn.filter(function(e){ return !!e.parent; }).length;
+    var unshaped = (Array.isArray(d.elements) ? d.elements : []).some(function(x){ return !!(x && steps[x.id]) && !drawn.get(x.element); });
+    return !missing && !empty && !unshaped;
+  }
+  // Each element the host names in `elements` becomes a link to where the cite line would send
+  // it, as a node of a Mermaid picture does, so the one click handler below opens the graph for
+  // both: its shape and its label each wrapped in a link, the label's left out of the keys' order
+  // since the shape's already takes it there. An element the viewer did not draw is skipped, and
+  // what the host names none of, a gateway among them, stays as it is.
+  function linkFlow(viewer, d, model){
+    // An element that is also a node of the picture links as that node does, through the same
+    // nodeHref, so the two cannot part.
+    var drawn = viewer.get("elementRegistry"), nodes = Object.create(null);
+    (Array.isArray(d.nodes) ? d.nodes : []).forEach(function(n){ if (n && n.id) nodes[n.id] = n; });
+    (Array.isArray(d.elements) ? d.elements : []).forEach(function(x){
+      var e = x && typeof x.element === "string" && typeof x.id === "string" ? drawn.get(x.element) : null;
+      if (!e) return;
+      var n = nodes[x.id] || { id: x.id }, name = n.title || (e.businessObject && e.businessObject.name) || x.id;
+      [e, e.label].forEach(function(part, i){
+        var g = part && drawn.getGraphics(part);
+        if (!g || !g.parentNode) return;
+        var a = document.createElementNS(SVG_NS, "a");
+        a.setAttribute("href", nodeHref(model, n));
+        a.setAttribute("aria-label", name);
+        if (i) { a.setAttribute("tabindex", "-1"); a.setAttribute("aria-hidden", "true"); }
+        g.parentNode.insertBefore(a, g); a.appendChild(g);
+        if (!i && namedOnly(e)) nameStrip(a, g, e);
+      });
+    });
+  }
+  // The flow's pool and each lane are drawn over most of the picture, with their name in a strip
+  // along their edge, and a link over the whole of one would put the hand over everything drawn
+  // on it. They link over that strip alone: the library hits them over their whole box, so that
+  // hit takes no pointer (chat.css) and a strip of ours, as wide as the library measures a name
+  // strip, takes it instead. A party's pool holds no shapes and is all name: it links whole.
+  function namedOnly(e){
+    var type = String(e.type || "");
+    return /:Lane$/.test(type) || (/:Participant$/.test(type) && !!(e.children && e.children.length));
+  }
+  var NAME_STRIP = 30;
+  function nameStrip(a, g, e){
+    var r = document.createElementNS(SVG_NS, "rect"), across = !(e.di && e.di.isHorizontal === false);
+    r.setAttribute("class", "rbchat-flow-strip");
+    r.setAttribute("width", across ? NAME_STRIP : e.width);
+    r.setAttribute("height", across ? e.height : NAME_STRIP);
+    r.setAttribute("fill", "none");
+    r.setAttribute("pointer-events", "all");
+    g.appendChild(r);
+    a.setAttribute("class", "rbchat-flow-named");
+  }
+  // Draws the figure's file with the viewer, in a fresh element beside the drawing it replaces,
+  // which stays until the new one is whole, so a theme change never leaves the box empty. False
+  // where it could not draw: the viewer did not load, it refused the file, or it did not draw it
+  // whole. A draw a later one has overtaken counts as drawn and leaves the figure to it.
+  function drawFlow(fig){
+    var box = fig.rbBox, d = fig.rbDiagram, turn = fig.rbFlowTurn = (fig.rbFlowTurn || 0) + 1, host = null, viewer = null;
+    function gone(){
+      if (viewer) { try { viewer.destroy(); } catch (e) {} }
+      if (host && host.parentNode) host.parentNode.removeChild(host);
+    }
+    return loadViewer().then(function(Viewer){
+      if (turn !== fig.rbFlowTurn) return true;
+      host = el("div", "rbchat-flow rbchat-flow-next");
+      box.classList.add("rbchat-diagram-flow");
+      stillClicks(fig);
+      box.appendChild(host);
+      viewer = flowViewer(Viewer, host, box.isConnected ? box : null, true);
+      return viewer.importXML(d.xml).then(function(result){
+        if (turn !== fig.rbFlowTurn) { gone(); return true; }
+        if (!drawnWhole(viewer, result, d)) { gone(); return false; }
+        linkFlow(viewer, d, fig.getAttribute("data-model") || MODEL);
+        // The library makes its canvas a stop for the keys, which in the column, with no keys to
+        // answer, would be a stop that does nothing; the links are the column's stops.
+        var canvas = host.querySelector(".djs-container > svg");
+        if (canvas) canvas.setAttribute("tabindex", "-1");
+        dropFlow(fig);
+        host.classList.remove("rbchat-flow-next");
+        fig.rbFlow = { viewer: viewer, host: host, width: 0, plate: null, watch: null };
+        fitFlow(fig);
+        // Fitted again whenever the column's width changes: a panel resized, a phone turned, or
+        // a restored answer's box, which has no width until it stands in the log.
+        if (window.ResizeObserver) { fig.rbFlow.watch = new ResizeObserver(function(){ fitFlow(fig); }); fig.rbFlow.watch.observe(host); }
+        return true;
+      });
+    }).catch(function(){
+      gone();
+      return turn !== fig.rbFlowTurn;
+    });
+  }
+  // In the column a press that moved before it was let go is no click: the pool and its lanes
+  // are links over most of the drawing, and a drag that ends where it began would otherwise
+  // open the graph, or Expand where the answer has several pictures. Once per box, and only
+  // while the box holds a flow the viewer drew.
+  function stillClicks(fig){
+    var box = fig.rbBox;
+    if (box.rbStill) return;
+    box.rbStill = true;
+    var press = null;
+    box.addEventListener("pointerdown", function(ev){
+      press = { x: ev.clientX, y: ev.clientY };
+      // A press let go outside the box ends in no click here, so it is forgotten then, or the
+      // next click would be weighed against it.
+      document.addEventListener("pointerup", function up(e){
+        document.removeEventListener("pointerup", up, true);
+        if (!box.contains(e.target)) press = null;
+      }, true);
+    });
+    // A finger that turned into a scroll ends in no click either.
+    box.addEventListener("pointercancel", function(){ press = null; });
+    box.addEventListener("click", function(ev){
+      var at = press;
+      press = null;
+      // A click the keyboard made has no press behind it and always goes through.
+      if (ev.detail === 0 || !fig.rbFlow || !at || Math.hypot(ev.clientX - at.x, ev.clientY - at.y) <= MOVED) return;
+      ev.preventDefault(); ev.stopPropagation();
+    }, true);
+  }
+  // A flow drawn, given up: its viewer, its watch on the size and its element.
+  function dropDrawing(f){
+    if (!f) return;
+    if (f.watch) f.watch.disconnect();
+    try { f.viewer.destroy(); } catch (e) {}
+    if (f.host && f.host.parentNode) f.host.parentNode.removeChild(f.host);
+  }
+  function dropFlow(fig){ var f = fig.rbFlow; fig.rbFlow = null; dropDrawing(f); }
+  // The band the library's logo takes at the bottom of `host`, with a margin above it.
+  function logoBand(host){
+    var logo = host.querySelector("a.bjs-powered-by");
+    return FLOW_PAD + (logo ? host.getBoundingClientRect().bottom - logo.getBoundingClientRect().top : 0);
+  }
+  // The drawing fitted to the box's width, never past its own size, and the box given the
+  // drawing's height to scale with a band below it, where the library puts its logo, so nothing
+  // of the drawing lies under the logo and nothing of the logo over the drawing. The bounds are
+  // the drawing's own, in the file's units, so a fit reads the same however often it runs.
+  function fitFlow(fig){
+    var f = fig.rbFlow;
+    if (!f) return;
+    var host = f.host, w = host.clientWidth;
+    if (!w || w === f.width) return;
+    // The library keeps the view it last measured; one measured while the box stood hidden, a
+    // restored answer's behind a closed panel, holds no drawing at all, so it is measured afresh.
+    var canvas = f.viewer.get("canvas");
+    canvas.resized();
+    var inner = canvas.viewbox().inner;
+    if (!inner || !inner.width || !inner.height) return;
+    f.width = w;
+    var band = logoBand(host), k = Math.min(1, (w - 2 * FLOW_PAD) / inner.width), h = Math.ceil(inner.height * k + FLOW_PAD + band);
+    host.style.height = h + "px";
+    canvas.resized();
+    canvas.viewbox({ x: inner.x - (w / k - inner.width) / 2, y: inner.y - FLOW_PAD / k, width: w / k, height: h / k });
+    plateFlow(f);
+    if (fig.rbDrawn) fig.rbDrawn();
+  }
+  // The library's logo is drawn in one dark gray whatever the page, which on a dark page is
+  // faint against the ground. So there, and only there, a plate in the light theme's ground lies
+  // behind it, a little larger than it: an element of ours before the logo and under it, which
+  // covers nothing of it and changes nothing of it, placed from the logo's own box, which the
+  // library anchors to the bottom right corner, so the plate stays under it at any size.
+  function plateFlow(f){
+    var logo = f.host.querySelector("a.bjs-powered-by");
+    if (f.plate && f.plate.parentNode) f.plate.parentNode.removeChild(f.plate);
+    f.plate = null;
+    if (!logo || document.documentElement.getAttribute("data-theme") === "light") return;
+    var hr = f.host.getBoundingClientRect(), lr = logo.getBoundingClientRect(), p = el("span", "rbchat-flow-plate");
+    p.setAttribute("aria-hidden", "true");
+    p.style.right = (hr.right - lr.right - PLATE_PAD) + "px";
+    p.style.bottom = (hr.bottom - lr.bottom - PLATE_PAD) + "px";
+    p.style.width = (lr.width + 2 * PLATE_PAD) + "px";
+    p.style.height = (lr.height + 2 * PLATE_PAD) + "px";
+    f.host.insertBefore(p, f.host.firstChild);
+    f.plate = p;
+  }
+  // Expanded, a flow is looked at rather than read in passing, so the dialog holds a viewer of
+  // its own, with the library's zoom and pan: Ctrl or ⌘ with the wheel and a trackpad's pinch
+  // zoom, a drag or the plain wheel moves it, as the widget's own zoom does for any other
+  // picture, whose controls a flow does not show. The library answers the mouse and the wheel
+  // alone, so a touch screen's fingers are taken here, on the dialog's box only. The column's
+  // drawing stays where it is, untouched, and the dialog's is given up when it closes. `large`
+  // is the one the dialog holds.
+  var large = null;
+  function largeBox(fig){
+    large = { fig: fig, box: el("div", "rbchat-diagram-box rbchat-flow-box"), viewer: null, host: null, plate: null, watch: null, turn: 0, fit: null };
+    largeTouch(large.box);
+    return large.box;
+  }
+  // On a touch screen one finger dragging moves the drawing and two fingers pinching zoom it
+  // about the point between them, through the viewer's own canvas, within the bounds the
+  // library's wheel keeps to. A tap still follows a link, since nothing is taken before a finger
+  // moves; the mouse and the wheel stay the library's.
+  var TOUCH_ZOOM = { min: 0.2, max: 4 };
+  function largeTouch(box){
+    var fingers = {}, pinch = null;
+    function at(ev){ var r = box.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+    function two(){
+      var ids = Object.keys(fingers), a = fingers[ids[0]], b = fingers[ids[1]];
+      return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
+    box.addEventListener("pointerdown", function(ev){
+      if (ev.pointerType !== "touch" || !large || large.box !== box || !large.viewer) return;
+      fingers[ev.pointerId] = at(ev);
+      try { box.setPointerCapture(ev.pointerId); } catch (e) {}
+      pinch = Object.keys(fingers).length === 2 ? two() : null;
+    });
+    box.addEventListener("pointermove", function(ev){
+      var was = fingers[ev.pointerId];
+      if (!was || !large || large.box !== box || !large.viewer) return;
+      var now = at(ev), canvas = large.viewer.get("canvas"), n = Object.keys(fingers).length;
+      fingers[ev.pointerId] = now;
+      if (n === 1) canvas.scroll({ dx: now.x - was.x, dy: now.y - was.y });
+      else if (n === 2 && pinch) {
+        var p = two(), k = Math.max(TOUCH_ZOOM.min, Math.min(TOUCH_ZOOM.max, canvas.zoom() * p.d / pinch.d));
+        canvas.scroll({ dx: p.x - pinch.x, dy: p.y - pinch.y });
+        canvas.zoom(k, { x: p.x, y: p.y });
+        pinch = p;
+      }
+    });
+    function up(ev){
+      if (!fingers[ev.pointerId]) return;
+      delete fingers[ev.pointerId];
+      pinch = Object.keys(fingers).length === 2 ? two() : null;
+    }
+    box.addEventListener("pointerup", up);
+    box.addEventListener("pointercancel", up);
+  }
+  // Drawn when the dialog opens, once the viewer has arrived where Expand came first, and again
+  // from the file when the theme changes, then at the view the visitor had left it at and with
+  // the keys' focus on the element it was on. Where the flow cannot be drawn at all, the dialog
+  // shows it as it shows any other picture, from its source, as the column does by then.
+  function drawLarge(keep){
+    var at = large, turn = ++at.turn, host = null, viewer = null;
+    function gone(){
+      if (viewer) { try { viewer.destroy(); } catch (e) {} }
+      if (host && host.parentNode) host.parentNode.removeChild(host);
+    }
+    function fail(){
+      gone();
+      // A redraw that failed keeps the drawing it had; a dialog with none takes the source's way.
+      if (large !== at || turn !== at.turn || at.viewer) return;
+      var fig = at.fig;
+      if (modalHandle) modalHandle.close();
+      expandFigure(fig, true);
+    }
+    loadViewer().then(function(Viewer){
+      if (large !== at || turn !== at.turn) return;
+      host = el("div", "rbchat-flow rbchat-flow-next");
+      at.box.appendChild(host);
+      viewer = flowViewer(Viewer, host, at.box, false);
+      return viewer.importXML(at.fig.rbDiagram.xml).then(function(result){
+        if (large !== at || turn !== at.turn) { gone(); return; }
+        if (!drawnWhole(viewer, result, at.fig.rbDiagram)) { fail(); return; }
+        linkFlow(viewer, at.fig.rbDiagram, at.fig.getAttribute("data-model") || MODEL);
+        // The visitor's view is kept across a theme change; a view still at its fit fits again.
+        var view = keep && at.viewer && touchedLarge(at) ? at.viewer.get("canvas").viewbox() : null;
+        // Read before the old drawing goes, since its going takes the focus with it.
+        var focus = focusIn(at.host);
+        if (at.watch) at.watch.disconnect();
+        dropDrawing({ viewer: at.viewer, host: at.host });
+        host.classList.remove("rbchat-flow-next");
+        at.viewer = viewer; at.host = host;
+        if (view) { var c = viewer.get("canvas"); c.resized(); c.viewbox({ x: view.x, y: view.y, width: view.width, height: view.height }); at.fit = null; }
+        else fitLarge(at);
+        plateFlow(at);
+        if (focus) focusAgain(host, focus);
+        // A sheet that changes size fits again, unless the visitor has moved the picture, whose
+        // view is theirs.
+        if (window.ResizeObserver) { at.watch = new ResizeObserver(function(){ if (large === at && !touchedLarge(at)) { fitLarge(at); plateFlow(at); } }); at.watch.observe(host); }
+      });
+    }).catch(fail);
+  }
+  // Where the keys' focus stands in a drawing about to be replaced: on an element's link, by the
+  // element's id, or on the canvas; null where it is not in the drawing.
+  function focusIn(host){
+    var at = document.activeElement;
+    if (!host || !at || !host.contains(at)) return null;
+    var g = at.localName === "a" && at.querySelector(".djs-element[data-element-id]");
+    return g ? { element: g.getAttribute("data-element-id") } : { canvas: true };
+  }
+  // The focus put back on the same place in the new drawing, or on the dialog where that place
+  // is gone, so it never falls out of the dialog to the page beneath.
+  function focusAgain(host, focus){
+    var to = null;
+    if (focus.element) {
+      var g = [].filter.call(host.querySelectorAll(".djs-element[data-element-id]"), function(x){ return x.getAttribute("data-element-id") === focus.element; })[0];
+      to = g && g.closest("a");
+    } else to = host.querySelector(".djs-container > svg");
+    if (to && to.focus) to.focus({ preventScroll: true });
+    else if (modalHandle) modalHandle.el.focus({ preventScroll: true });
+  }
+  // The keys every picture has in the dialog: + and − zoom a step, by the library's own step, and
+  // 0 fits the drawing again.
+  function largeKey(ev){
+    if (!large || !large.viewer || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var k = ev.key;
+    if (k === "+" || k === "=") large.viewer.get("zoomScroll").stepZoom(1);
+    else if (k === "-" || k === "_") large.viewer.get("zoomScroll").stepZoom(-1);
+    else if (k === "0") fitLarge(large);
+    else return;
+    ev.preventDefault();
+  }
+  // The drawing fitted to the sheet, centered above the logo's band, never past twice its size,
+  // as the widget fits any other picture in the dialog. The view it set is kept, so a view that
+  // differs from it is the visitor's.
+  function fitLarge(at){
+    var host = at.host, w = host.clientWidth, h = host.clientHeight, canvas = at.viewer.get("canvas");
+    canvas.resized();
+    var inner = canvas.viewbox().inner;
+    if (!w || !h || !inner || !inner.width || !inner.height) return;
+    var band = logoBand(host), k = Math.min(2, (w - 2 * FLOW_PAD) / inner.width, (h - FLOW_PAD - band) / inner.height);
+    canvas.viewbox({ x: inner.x - (w / k - inner.width) / 2, y: inner.y - ((h - band) / k - inner.height) / 2, width: w / k, height: h / k });
+    var v = canvas.viewbox();
+    at.fit = { x: v.x, y: v.y, scale: v.scale };
+  }
+  function touchedLarge(at){
+    if (!at.fit || !at.viewer) return true;
+    var v = at.viewer.get("canvas").viewbox();
+    return Math.abs(v.x - at.fit.x) > 0.5 || Math.abs(v.y - at.fit.y) > 0.5 || Math.abs(v.scale - at.fit.scale) > 1e-4;
+  }
+  function dropLarge(){
+    var at = large;
+    large = null;
+    if (!at) return;
+    at.turn++;
+    if (at.watch) at.watch.disconnect();
+    dropDrawing({ viewer: at.viewer, host: at.host });
+    // The box was made for this opening and goes with it; the modal keeps a node it did not
+    // place back, hidden, for a showing that comes again.
+    if (at.box.parentNode) at.box.parentNode.removeChild(at.box);
+  }
+  // A flow's file saved under the flow's name: lower case, its words joined by hyphens, with the
+  // extension the standard gives such files, and `flow` where the title gives no name.
+  // A word is letters, the marks that sit on them and digits, in any script.
+  function fileNameOf(title){
+    var name = String(title || "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+    return (name || "flow") + ".bpmn";
+  }
   // Each node becomes a link to where the cite line would send it. Mermaid's own click lines
   // are off under `strict`, and the host writes none; the widget links from `nodes`. A type is
   // no entity the model page holds, so the host names its schema's file as `url`, and an https
@@ -1218,6 +1698,16 @@
   function keptPictures(){
     try { var v = JSON.parse(sessionStorage.getItem(PICTURES_KEY) || "[]"); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
+  }
+  // The oldest drawing kept among the pictures given up, for a full store: true where there was
+  // one. The picture it was is drawn again from its source on the next page that shows it.
+  function dropKeptPicture(){
+    var list = keptPictures();
+    if (!list.length) return false;
+    list.shift();
+    try { if (list.length) sessionStorage.setItem(PICTURES_KEY, JSON.stringify(list)); else sessionStorage.removeItem(PICTURES_KEY); }
+    catch (e) { try { sessionStorage.removeItem(PICTURES_KEY); } catch (e2) {} }
+    return true;
   }
   function keepPicture(key, id, html){
     var list = keptPictures().filter(function(p){ return p && p.key !== key; });
@@ -1238,9 +1728,21 @@
     // fig.rbBox, not a query, because while the dialog holds this figure the box is not
     // inside it: a theme change redraws into the box wherever it currently stands.
     var box = fig.rbBox, d = fig.rbDiagram, id = "rbchat-diagram-" + (++drawCount), cfg, source, key;
+    // A flow that carries its file is drawn by the viewer; where it cannot be, the box is
+    // emptied and the picture is drawn from its source below, and from its source again on every
+    // later drawing, since a file refused once is refused again and a picture does not change
+    // its kind under the visitor's eyes.
+    var flow = typeof d.xml === "string" && !fig.rbSourceOnly;
     // A moment later, still before the page paints: a restored answer's figure is made before
     // it stands in the log, and its colors and width are read where it stands.
-    Promise.resolve().then(function(){
+    (flow ? drawFlow(fig) : Promise.resolve(false)).then(function(drawn){
+      if (drawn) return null;
+      if (flow) {
+        fig.rbSourceOnly = true; dropFlow(fig); box.textContent = ""; box.classList.remove("rbchat-diagram-flow");
+        // A picture drawn from its source offers no file: the one it came with was not drawn.
+        var file = fig.querySelector(".rbchat-diagram-file");
+        if (file) file.parentNode.removeChild(file);
+      }
       // The colors are read where the box stands: in the modal, the terminal's; on the page, the page's.
       cfg = mermaidConfig(tokenReader(box.isConnected ? box : null));
       // The width the picture is drawn for: an answer's is the log's, which the chat gives it,
@@ -1298,6 +1800,8 @@
     // The control always reads as Expand: what it opens is a dialog now, and the × that
     // closes it lives on the dialog, not here, so the button never toggles.
     b.textContent = "⤢"; b.setAttribute("aria-label", s.expand); b.setAttribute("data-tip", s.expand);
+    var save = fig.querySelector(".rbchat-diagram-save");
+    if (save) save.textContent = s.save;
     // A figure that fell back to its source carries the failure sentence too, and a language
     // switch has to reach it exactly as it reaches the caption and the control.
     var failed = fig.querySelector(".rbchat-diagram-failed");
@@ -1306,6 +1810,9 @@
     // its caption and its × exactly as it reaches the figure's own.
     if (modalHandle && modalFig === fig) {
       modalHandle.title(caption);
+    }
+    // A flow in the dialog carries the viewer's own zoom and none of these controls.
+    if (modalHandle && modalFig === fig && !large) {
       // Each zoom control names the key that does the same, the way the modal's × names Escape.
       zoomIn.setAttribute("aria-label", s.zoomIn); zoomIn.setAttribute("data-tip", s.zoomIn + " · +");
       zoomOut.setAttribute("aria-label", s.zoomOut); zoomOut.setAttribute("data-tip", s.zoomOut + " · −");
@@ -1344,20 +1851,25 @@
   }
   // One Expand at a time: a second press while the modal is still on its way is the same one.
   var figPending = false;
-  function expandFigure(fig){
+  function expandFigure(fig, asSource){
     if (figPending || modalFig) return;
     figPending = true;
     loadModal().then(function(M){
       figPending = false;
       var own = !(fig.closest && fig.closest(".rbchat"));
       modalFig = fig;
-      modalHandle = M.open({ key: "diagram", kind: "diagram", title: diagramCaption(fig.rbDiagram, langNow()), body: fig.rbBox, controls: zoomControls(), opener: document.activeElement,
+      // A flow that comes with its file opens in a box and a viewer of the dialog's own, whether or
+      // not the column's has finished drawing, and the column's box stays where it is. Only a flow
+      // drawn from its source opens as any other picture does.
+      var flow = !asSource && typeof fig.rbDiagram.xml === "string" && !fig.rbSourceOnly;
+      modalHandle = M.open({ key: "diagram", kind: "diagram", title: diagramCaption(fig.rbDiagram, langNow()), body: flow ? largeBox(fig) : fig.rbBox, controls: flow ? null : zoomControls(), opener: document.activeElement,
         onClose: function(){
-          var was = modalFig; modalFig = null; modalHandle = null; viewDrop();
-          if (was) { if (own && !was.rbWaiting) drawFigure(was); labelFigure(was); }
+          var was = modalFig; modalFig = null; modalHandle = null; viewDrop(); dropLarge();
+          if (was) { if (own && !was.rbWaiting && !flow) drawFigure(was); labelFigure(was); }
         } });
-      if (!modalHandle.el.rbZoomKeys) { modalHandle.el.rbZoomKeys = true; modalHandle.el.addEventListener("keydown", function(ev){ if (modalFig) viewKey(ev); }); }
+      if (!modalHandle.el.rbZoomKeys) { modalHandle.el.rbZoomKeys = true; modalHandle.el.addEventListener("keydown", function(ev){ if (large) largeKey(ev); else if (modalFig) viewKey(ev); }); }
       labelFigure(fig);
+      if (flow) { drawLarge(false); return; }
       // A page's picture not yet scrolled to is drawn now; a page's picture already drawn is
       // drawn again, now in the modal's colors; an answer's picture is already in them.
       if (fig.rbWaiting) { fig.rbWaiting = false; drawFigure(fig); }
@@ -1529,6 +2041,19 @@
     // Under a picture whose shape needs reading, one line says how; it is the widget's sentence,
     // in the page's language, never the host's or the model's.
     if (shapeWord(strings(langNow()).diagram.reading, d.shape)) fig.appendChild(el("p", "rbchat-diagram-reading"));
+    // Under a flow that comes with its file, a link saves it: the file as it came, under the
+    // flow's name, made into an address of this page's own only for the moment the click takes.
+    if (typeof d.xml === "string") {
+      var line = el("p", "rbchat-diagram-file"), save = el("a", "rbchat-diagram-save");
+      save.setAttribute("href", "#");
+      save.addEventListener("click", function(){
+        var url = URL.createObjectURL(new Blob([d.xml], { type: "application/xml" }));
+        save.setAttribute("href", url); save.setAttribute("download", fileNameOf(d.title));
+        // Given back once the browser has taken the file, a moment after the click.
+        setTimeout(function(){ URL.revokeObjectURL(url); save.setAttribute("href", "#"); }, 1000);
+      });
+      line.appendChild(save); fig.appendChild(line);
+    }
     // Several pictures under one answer are each fitted to the log, so the whole answer is seen
     // at once, and a click anywhere but a node's link opens one to be read, as a page's does.
     if (fit) {
@@ -1554,6 +2079,7 @@
   if (window.MutationObserver) new MutationObserver(function(){
     figures = figures.filter(function(f){ return document.documentElement.contains(f); });
     figures.forEach(function(f){ if (!f.rbWaiting) drawFigure(f); });
+    if (large) drawLarge(true);
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   function el(tagName, cls, text){ var e = document.createElement(tagName); if (cls) e.className = cls; if (text) e.textContent = text; return e; }

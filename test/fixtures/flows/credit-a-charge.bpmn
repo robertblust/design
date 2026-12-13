@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_definitions" targetNamespace="https://companygraph.io/flow">
+  <collaboration id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_collaboration">
+    <participant id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4" name="Credit a charge" processRef="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_process" />
+    <participant id="Party_Customer" name="Customer" />
+    <messageFlow id="Message_01a26a19-53b8-7df1-a797-a14509a58ce5_from" name="Credit request" sourceRef="Party_Customer" targetRef="Step_01a26a19-53b8-7df1-a797-a14509a58ce5" />
+    <messageFlow id="Message_01a26a19-5463-733c-bd9f-0d64cd2db899_to" name="Credit note" sourceRef="Step_01a26a19-5463-733c-bd9f-0d64cd2db899" targetRef="Party_Customer" />
+    <messageFlow id="Message_01a26a19-549d-74d8-b557-3387e5fda5c2_to" name="Refusal with its reason" sourceRef="Step_01a26a19-549d-74d8-b557-3387e5fda5c2" targetRef="Party_Customer" />
+  </collaboration>
+  <process id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_process" name="Credit a charge" isExecutable="false">
+    <documentation>Starts when a customer disputes a charge and ends when they hold a credit note or the reason there is none.</documentation>
+    <laneSet id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_lanes">
+      <lane id="Lane_Billing-desk" name="Billing desk">
+        <flowNodeRef>Step_01a26a19-53b8-7df1-a797-a14509a58ce5</flowNodeRef>
+        <flowNodeRef>Step_01a26a19-53f0-7eee-ac53-c550f4e38403</flowNodeRef>
+        <flowNodeRef>Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after</flowNodeRef>
+        <flowNodeRef>Step_01a26a19-5429-7cc8-8642-762b380bfd62</flowNodeRef>
+        <flowNodeRef>Step_01a26a19-5463-733c-bd9f-0d64cd2db899</flowNodeRef>
+        <flowNodeRef>Step_01a26a19-549d-74d8-b557-3387e5fda5c2</flowNodeRef>
+      </lane>
+    </laneSet>
+    <dataObject id="Data_01a26a19-550d-7fda-8eea-6427e8c2f0e3" name="Credit note" />
+    <dataObject id="Data_01a26a19-54d6-7832-9839-0079c3897052" name="Disputed invoice" />
+    <dataObjectReference id="Reference_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052" name="Disputed invoice" dataObjectRef="Data_01a26a19-54d6-7832-9839-0079c3897052" />
+    <dataObjectReference id="Reference_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-54d6-7832-9839-0079c3897052" name="Disputed invoice" dataObjectRef="Data_01a26a19-54d6-7832-9839-0079c3897052" />
+    <dataObjectReference id="Reference_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-550d-7fda-8eea-6427e8c2f0e3" name="Credit note" dataObjectRef="Data_01a26a19-550d-7fda-8eea-6427e8c2f0e3" />
+    <startEvent id="Step_01a26a19-53b8-7df1-a797-a14509a58ce5" name="Credit requested">
+      <documentation>A customer has told the billing desk that a charge on their invoice is wrong.</documentation>
+      <outgoing>Sequence_Step_01a26a19-53b8-7df1-a797-a14509a58ce5_Step_01a26a19-53f0-7eee-ac53-c550f4e38403</outgoing>
+      <messageEventDefinition />
+    </startEvent>
+    <task id="Step_01a26a19-53f0-7eee-ac53-c550f4e38403" name="Check the charge">
+      <documentation>The billing desk reads the disputed line against the usage the invoice read and the rule it applied.</documentation>
+      <incoming>Sequence_Step_01a26a19-53b8-7df1-a797-a14509a58ce5_Step_01a26a19-53f0-7eee-ac53-c550f4e38403</incoming>
+      <outgoing>Sequence_Step_01a26a19-53f0-7eee-ac53-c550f4e38403_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after</outgoing>
+      <property id="Step_01a26a19-53f0-7eee-ac53-c550f4e38403_property" name="__targetRef_placeholder" />
+      <dataInputAssociation id="Use_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052">
+        <sourceRef>Reference_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052</sourceRef>
+        <targetRef>Step_01a26a19-53f0-7eee-ac53-c550f4e38403_property</targetRef>
+      </dataInputAssociation>
+    </task>
+    <exclusiveGateway id="Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after" name="Charge wrong?">
+      <incoming>Sequence_Step_01a26a19-53f0-7eee-ac53-c550f4e38403_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after</incoming>
+      <outgoing>Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-5429-7cc8-8642-762b380bfd62</outgoing>
+      <outgoing>Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-549d-74d8-b557-3387e5fda5c2</outgoing>
+    </exclusiveGateway>
+    <task id="Step_01a26a19-5429-7cc8-8642-762b380bfd62" name="Issue the credit note">
+      <documentation>The billing desk issues a credit note against the invoice, which stays as it was issued.</documentation>
+      <incoming>Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-5429-7cc8-8642-762b380bfd62</incoming>
+      <outgoing>Sequence_Step_01a26a19-5429-7cc8-8642-762b380bfd62_Step_01a26a19-5463-733c-bd9f-0d64cd2db899</outgoing>
+      <property id="Step_01a26a19-5429-7cc8-8642-762b380bfd62_property" name="__targetRef_placeholder" />
+      <dataInputAssociation id="Use_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-54d6-7832-9839-0079c3897052">
+        <sourceRef>Reference_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-54d6-7832-9839-0079c3897052</sourceRef>
+        <targetRef>Step_01a26a19-5429-7cc8-8642-762b380bfd62_property</targetRef>
+      </dataInputAssociation>
+      <dataOutputAssociation id="Use_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-550d-7fda-8eea-6427e8c2f0e3">
+        <targetRef>Reference_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-550d-7fda-8eea-6427e8c2f0e3</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <endEvent id="Step_01a26a19-5463-733c-bd9f-0d64cd2db899" name="Credit note sent">
+      <documentation>The customer holds the credit note and can read what changed and why.</documentation>
+      <incoming>Sequence_Step_01a26a19-5429-7cc8-8642-762b380bfd62_Step_01a26a19-5463-733c-bd9f-0d64cd2db899</incoming>
+      <messageEventDefinition />
+    </endEvent>
+    <endEvent id="Step_01a26a19-549d-74d8-b557-3387e5fda5c2" name="Request declined">
+      <documentation>The customer is told why the charge stands, and no credit note is issued.</documentation>
+      <incoming>Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-549d-74d8-b557-3387e5fda5c2</incoming>
+      <messageEventDefinition />
+    </endEvent>
+    <sequenceFlow id="Sequence_Step_01a26a19-53b8-7df1-a797-a14509a58ce5_Step_01a26a19-53f0-7eee-ac53-c550f4e38403" sourceRef="Step_01a26a19-53b8-7df1-a797-a14509a58ce5" targetRef="Step_01a26a19-53f0-7eee-ac53-c550f4e38403" />
+    <sequenceFlow id="Sequence_Step_01a26a19-53f0-7eee-ac53-c550f4e38403_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after" sourceRef="Step_01a26a19-53f0-7eee-ac53-c550f4e38403" targetRef="Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after" />
+    <sequenceFlow id="Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-5429-7cc8-8642-762b380bfd62" name="yes" sourceRef="Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after" targetRef="Step_01a26a19-5429-7cc8-8642-762b380bfd62" />
+    <sequenceFlow id="Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-549d-74d8-b557-3387e5fda5c2" name="no" sourceRef="Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after" targetRef="Step_01a26a19-549d-74d8-b557-3387e5fda5c2" />
+    <sequenceFlow id="Sequence_Step_01a26a19-5429-7cc8-8642-762b380bfd62_Step_01a26a19-5463-733c-bd9f-0d64cd2db899" sourceRef="Step_01a26a19-5429-7cc8-8642-762b380bfd62" targetRef="Step_01a26a19-5463-733c-bd9f-0d64cd2db899" />
+  </process>
+  <bpmndi:BPMNDiagram id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_diagram">
+    <bpmndi:BPMNPlane id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_plane" bpmnElement="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_collaboration">
+      <bpmndi:BPMNShape id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_di" bpmnElement="Flow_01a26a19-537f-7405-ac69-458c39ecfad4" isHorizontal="true">
+        <dc:Bounds x="20" y="20" width="793" height="343" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Billing-desk_di" bpmnElement="Lane_Billing-desk" isHorizontal="true">
+        <dc:Bounds x="50" y="20" width="763" height="343" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-53b8-7df1-a797-a14509a58ce5_di" bpmnElement="Step_01a26a19-53b8-7df1-a797-a14509a58ce5">
+        <dc:Bounds x="119" y="166" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="143" y="208" width="65" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-53f0-7eee-ac53-c550f4e38403_di" bpmnElement="Step_01a26a19-53f0-7eee-ac53-c550f4e38403">
+        <dc:Bounds x="232" y="152" width="128" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_di" bpmnElement="Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after" isMarkerVisible="true">
+        <dc:Bounds x="409" y="159" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="384" y="215" width="44" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-5429-7cc8-8642-762b380bfd62_di" bpmnElement="Step_01a26a19-5429-7cc8-8642-762b380bfd62">
+        <dc:Bounds x="512" y="152" width="128" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-5463-733c-bd9f-0d64cd2db899_di" bpmnElement="Step_01a26a19-5463-733c-bd9f-0d64cd2db899">
+        <dc:Bounds x="686" y="166" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="710" y="208" width="79" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Step_01a26a19-549d-74d8-b557-3387e5fda5c2_di" bpmnElement="Step_01a26a19-549d-74d8-b557-3387e5fda5c2">
+        <dc:Bounds x="558" y="285" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="582" y="327" width="58" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reference_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052_di" bpmnElement="Reference_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052">
+        <dc:Bounds x="278" y="82" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="239" y="61" width="114" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reference_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-54d6-7832-9839-0079c3897052_di" bpmnElement="Reference_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-54d6-7832-9839-0079c3897052">
+        <dc:Bounds x="526" y="82" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="515" y="46" width="58" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reference_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-550d-7fda-8eea-6427e8c2f0e3_di" bpmnElement="Reference_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-550d-7fda-8eea-6427e8c2f0e3">
+        <dc:Bounds x="590" y="82" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="586" y="46" width="44" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Party_Customer_di" bpmnElement="Party_Customer" isHorizontal="true">
+        <dc:Bounds x="20" y="453" width="793" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Sequence_Step_01a26a19-53b8-7df1-a797-a14509a58ce5_Step_01a26a19-53f0-7eee-ac53-c550f4e38403_di" bpmnElement="Sequence_Step_01a26a19-53b8-7df1-a797-a14509a58ce5_Step_01a26a19-53f0-7eee-ac53-c550f4e38403">
+        <di:waypoint x="155" y="184" />
+        <di:waypoint x="232" y="184" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Sequence_Step_01a26a19-53f0-7eee-ac53-c550f4e38403_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_di" bpmnElement="Sequence_Step_01a26a19-53f0-7eee-ac53-c550f4e38403_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after">
+        <di:waypoint x="360" y="184" />
+        <di:waypoint x="409" y="184" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-5429-7cc8-8642-762b380bfd62_di" bpmnElement="Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-5429-7cc8-8642-762b380bfd62">
+        <di:waypoint x="459" y="184" />
+        <di:waypoint x="512" y="184" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="461" y="167" width="23" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-549d-74d8-b557-3387e5fda5c2_di" bpmnElement="Sequence_Gateway_01a26a19-53f0-7eee-ac53-c550f4e38403_after_Step_01a26a19-549d-74d8-b557-3387e5fda5c2">
+        <di:waypoint x="434" y="209" />
+        <di:waypoint x="434" y="303" />
+        <di:waypoint x="558" y="303" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="440" y="209" width="16" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Sequence_Step_01a26a19-5429-7cc8-8642-762b380bfd62_Step_01a26a19-5463-733c-bd9f-0d64cd2db899_di" bpmnElement="Sequence_Step_01a26a19-5429-7cc8-8642-762b380bfd62_Step_01a26a19-5463-733c-bd9f-0d64cd2db899">
+        <di:waypoint x="640" y="184" />
+        <di:waypoint x="686" y="184" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_01a26a19-53b8-7df1-a797-a14509a58ce5_from_di" bpmnElement="Message_01a26a19-53b8-7df1-a797-a14509a58ce5_from">
+        <di:waypoint x="137" y="453" />
+        <di:waypoint x="137" y="202" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="143" y="417" width="51" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_01a26a19-5463-733c-bd9f-0d64cd2db899_to_di" bpmnElement="Message_01a26a19-5463-733c-bd9f-0d64cd2db899_to">
+        <di:waypoint x="704" y="202" />
+        <di:waypoint x="704" y="453" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="710" y="432" width="79" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_01a26a19-549d-74d8-b557-3387e5fda5c2_to_di" bpmnElement="Message_01a26a19-549d-74d8-b557-3387e5fda5c2_to">
+        <di:waypoint x="576" y="321" />
+        <di:waypoint x="576" y="453" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="582" y="417" width="86" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Use_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052_di" bpmnElement="Use_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052">
+        <di:waypoint x="296" y="132" />
+        <di:waypoint x="296" y="152" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Use_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-54d6-7832-9839-0079c3897052_di" bpmnElement="Use_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-54d6-7832-9839-0079c3897052">
+        <di:waypoint x="544" y="132" />
+        <di:waypoint x="544" y="152" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Use_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-550d-7fda-8eea-6427e8c2f0e3_di" bpmnElement="Use_01a26a19-5429-7cc8-8642-762b380bfd62_01a26a19-550d-7fda-8eea-6427e8c2f0e3">
+        <di:waypoint x="608" y="152" />
+        <di:waypoint x="608" y="132" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

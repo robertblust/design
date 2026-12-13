@@ -44,7 +44,7 @@ A fence is a block a page carries between two markers; a whole file is assembled
 | Modal | [assets/modal.css](../../assets/modal.css), [assets/modal.js](../../assets/modal.js) | group `stage` | [Assets](assets.md#modal) |
 | Chat | [assets/chat.css](../../assets/chat.css), [assets/chat.js](../../assets/chat.js) | group `chat` | [Assets](assets.md#chat) |
 | Fonts | [assets/fonts/](../../assets/fonts/) | group `fonts` | [Assets](assets.md#fonts) |
-| Libraries | [assets/d3.v7.min.js](../../assets/d3.v7.min.js), [assets/mermaid.min.js](../../assets/mermaid.min.js), [assets/octicons.LICENSE.txt](../../assets/octicons.LICENSE.txt) | groups `stage` and `chat` | [Assets](assets.md#libraries) |
+| Libraries | [assets/d3.v7.min.js](../../assets/d3.v7.min.js), [assets/mermaid.min.js](../../assets/mermaid.min.js), [assets/flow-viewer.min.js](../../assets/flow-viewer.min.js), [assets/flow-viewer.css](../../assets/flow-viewer.css), [assets/flow-viewer-diagram.css](../../assets/flow-viewer-diagram.css), [assets/octicons.LICENSE.txt](../../assets/octicons.LICENSE.txt) | groups `stage` and `chat` | [Assets](assets.md#libraries) |
 | Deck transport | [blocks/deck-transport.css](../../blocks/deck-transport.css) | fence `deck transport`, in `deck.css` | [Decks](decks.md#transport) |
 | Deck lockup | [blocks/deck-lockup.css](../../blocks/deck-lockup.css), [blocks/deck-lockup-one.css](../../blocks/deck-lockup-one.css), [blocks/deck-lockup-two.css](../../blocks/deck-lockup-two.css) | fence `deck lockup`, in `deck.css` | [Decks](decks.md#lockup) |
 | Deck fit | [blocks/deck-fit.js](../../blocks/deck-fit.js) | fence `deck fit`, in `deck.js` | [Decks](decks.md#fit) |

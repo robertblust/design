@@ -23,9 +23,20 @@ test("names exactly the groups this release ships", () => {
   assert.deepEqual([...GROUP_NAMES].sort(), ["chat", "files", "fonts", "stage"]);
 });
 
-test("the chat group carries the widget's script and stylesheet, the Octicon's license, and Mermaid with its license", () => {
+test("the chat group carries the widget's script and stylesheet, the Octicon's license, Mermaid and the flow viewer, each with its license", () => {
   const dests = GROUPS.chat.map(([, to]) => to).sort();
-  assert.deepEqual(dests, ["chat.css", "chat.js", "mermaid.LICENSE.txt", "mermaid.min.js", "octicons.LICENSE.txt"]);
+  assert.deepEqual(dests, [
+    "chat.css",
+    "chat.js",
+    "flow-viewer-diagram.css",
+    "flow-viewer.LICENSE.txt",
+    "flow-viewer.css",
+    "flow-viewer.min.js",
+    "flow-viewer.third-party.LICENSE.txt",
+    "mermaid.LICENSE.txt",
+    "mermaid.min.js",
+    "octicons.LICENSE.txt",
+  ]);
 });
 
 test("every listed source file exists in the package", () => {
@@ -80,6 +91,8 @@ test("the fonts group carries all four faces and each family's license, under fo
 // The OFL and the ISC and MIT licenses all ask for the notice in every copy, and a site that
 // takes a group is a copy. So a license file travels in the same group as what it covers, and
 // never alone: a site that takes the fonts cannot end up with a face and without its license.
+// A file built from several upstreams names every license it needs, as the flow viewer's bundle
+// does: its library's own, and the notices of the packages it is built from.
 test("every third-party file travels in a group beside its license", () => {
   const covered = {
     "fonts/Bricolage-var.woff2": "fonts/Bricolage.LICENSE.txt",
@@ -89,12 +102,16 @@ test("every third-party file travels in a group beside its license", () => {
     "d3.v7.min.js": "d3.LICENSE.txt",
     "chat.js": "octicons.LICENSE.txt",
     "mermaid.min.js": "mermaid.LICENSE.txt",
+    "flow-viewer.min.js": ["flow-viewer.LICENSE.txt", "flow-viewer.third-party.LICENSE.txt"],
+    "flow-viewer.css": "flow-viewer.LICENSE.txt",
+    "flow-viewer-diagram.css": "flow-viewer.LICENSE.txt",
   };
   for (const [name, pairs] of Object.entries(GROUPS)) {
     if (name === "files") continue;
     const dests = pairs.map(([, to]) => to);
     for (const to of dests)
-      if (covered[to]) assert.ok(dests.includes(covered[to]), `${name} ships ${to} without ${covered[to]}`);
+      for (const license of [covered[to] ?? []].flat())
+        assert.ok(dests.includes(license), `${name} ships ${to} without ${license}`);
   }
 });
 

@@ -689,13 +689,13 @@ test("an answer bringing a context, an aggregate, a flow and a lifecycle draws f
   const four = [PICTURES.context, PICTURES.aggregate, PICTURES.flow, PICTURES.lifecycle];
   const { page } = await asked([...four.map((p) => ["diagram", p]), ["text", { text: "Quoting." }]], { viewport: { width: 1280, height: 900 } });
   await page.waitForFunction(() => document.querySelectorAll(".rbchat-diagram svg").length === 4);
-  assert.deepEqual(await page.$$eval(".rbchat-diagram figcaption span", (els) => els.map((e) => e.textContent)), ["Context map · Quoting", "Aggregate · Quote", "Flow · Quote", "Lifecycle · Quote"]);
+  assert.deepEqual(await page.$$eval(".rbchat-diagram figcaption span", (els) => els.map((e) => e.textContent)), ["Context map · Quoting", "Aggregate · Quote", "Commands and events · Quote", "Lifecycle · Quote"]);
   assert.deepEqual(await page.$$eval(".rbchat-diagram", (els) => els.map((f) => f.classList.contains("rbchat-diagram-fit"))), [true, true, true, true]);
   assert.equal(await page.$$eval(".rbchat-diagram-failed", (els) => els.length), 0);
   const figures = await page.$$(".rbchat-diagram");
   assert.match(await figures[2].$eval(".rbchat-diagram-reading", (e) => e.textContent), /commands/);
   assert.match(await figures[3].$eval(".rbchat-diagram-reading", (e) => e.textContent), /state/);
-  for (const [fig, caption] of [[figures[2], "Flow · Quote"], [figures[3], "Lifecycle · Quote"]]) {
+  for (const [fig, caption] of [[figures[2], "Commands and events · Quote"], [figures[3], "Lifecycle · Quote"]]) {
     const r = await fig.$eval(".rbchat-diagram-box svg", (svg) => { svg.scrollIntoView({ block: "center" }); const b = svg.getBoundingClientRect(); return { x: b.left + 2, y: b.top + 2 }; });
     await page.mouse.click(r.x, r.y);
     await page.waitForSelector("dialog.rbmodal[open] svg");
