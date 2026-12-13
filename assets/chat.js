@@ -78,6 +78,8 @@
 //   rbChat.graphHref(model, id)        the embedded graph's address
 //   rbChat.entityOf(href, model)       the entity a link into the model names, or null
 //   rbChat.graphTarget(href, model, here)  the place a link on any page names in the graph, or null
+//   rbChat.giveUpFile(turns)           the oldest kept flow's file given up, true where there was one
+//   rbChat.storageFull(error)          whether a store refused a write for want of room
 //
 // An empty conversation, once the panel is shown, offers three questions as a way in in its
 // intro, three of the site's own model's entities of type `question`, picked at random for that
@@ -807,6 +809,30 @@
     return true;
   }
 
+  // A flow is kept with its turn as the event it was drawn from, its file and its elements with
+  // it, so the next page draws it again from the file, as Mermaid pictures are kept as their
+  // drawings among the pictures. A file runs to tens of kilobytes, and the tab's storage is
+  // small: where it is full, the oldest picture that still has its file gives the file up, and
+  // with it the elements, which name what is in the file, and keeps its Mermaid source, from
+  // which the next page draws it. The turn takes a copy without them, so the figure on this
+  // page, which holds the event itself, keeps its file and its drawing: nothing changes its kind
+  // under the visitor's eyes. True where a file was given up, false where none is left.
+  function giveUpFile(turns){
+    for (var i = 0; i < turns.length; i++) {
+      var list = turns[i] && Array.isArray(turns[i].diagrams) ? turns[i].diagrams : [];
+      for (var j = 0; j < list.length; j++) {
+        var d = list[j];
+        if (!d || typeof d.xml !== "string") continue;
+        var copy = {};
+        Object.keys(d).forEach(function(k){ if (k !== "xml" && k !== "elements") copy[k] = d[k]; });
+        list[j] = copy;
+        return true;
+      }
+    }
+    return false;
+  }
+  // A store that refused a write for want of room, by the names browsers give that refusal.
+  function storageFull(e){ return !!e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED"); }
   // Every place the conversation changes calls keep(), so the control follows it from here and
   // no caller has to remember a second line.
   function keep(){
@@ -815,7 +841,16 @@
       // A panel left open with nothing asked yet, fresh or just reset, is kept too, so the next
       // page shows it open; only an empty conversation behind a closed panel leaves nothing.
       if (!messages.length && !(panel && !panel.hidden)) { sessionStorage.removeItem(STORE_KEY); return; }
-      sessionStorage.setItem(STORE_KEY, JSON.stringify({ open: !!(panel && !panel.hidden), turns: turns, at: reading || (panel && !panel.hidden ? place(log) : null), next: qBox ? qPicked : null, pick: introPick }));
+      // A full store costs the oldest flows their files, one at a time, before it costs the
+      // conversation; only where no file is left to give up is the conversation not kept.
+      for (;;) {
+        try {
+          sessionStorage.setItem(STORE_KEY, JSON.stringify({ open: !!(panel && !panel.hidden), turns: turns, at: reading || (panel && !panel.hidden ? place(log) : null), next: qBox ? qPicked : null, pick: introPick }));
+          return;
+        } catch (e) {
+          if (!storageFull(e) || !giveUpFile(turns)) throw e;
+        }
+      }
     } catch (e) {}
   }
 
@@ -1139,7 +1174,7 @@
   // The rows a number picks, as the keys line and /help name them: none, one, or a range.
   function rangeOf(n){ return n > 1 ? "1-" + n : n === 1 ? "1" : ""; }
 
-  window.rbChat = { md: md, readEvents: readEvents, strings: strings, link: link, refocus: refocus, asked: asked, linkQuestion: linkQuestion, nameLinks: nameLinks, heard: heard, when: when, refusalText: refusalText, citeLine: citeLine, iconOf: iconOf, pick: pick, unasked: unasked, sayIn: sayIn, asTitles: asTitles, answerLang: answerLang, spread: spread, mentioned: mentioned, mermaidConfig: mermaidConfig, nodeElement: nodeElement, diagramCaption: diagramCaption, nodeHref: nodeHref, oriented: oriented, follow: follow, place: place, placed: placed, lockupOf: lockupOf, command: command, backendsOf: backendsOf, CHAT_MODELS: CHAT_MODELS, CHAT_EFFORTS: CHAT_EFFORTS, grantedModels: grantedModels, authorizeUrl: authorizeUrl, returnOf: returnOf, lapsed: lapsed, claimsOf: claimsOf, picked: picked, tryPick: tryPick, connected: connected, tryRows: tryRows, commitOf: commitOf, seconds: seconds, rangeOf: rangeOf, versionsOf: versionsOf, graphHref: graphHref, entityOf: entityOf, graphTarget: graphTarget };
+  window.rbChat = { md: md, readEvents: readEvents, strings: strings, link: link, refocus: refocus, asked: asked, linkQuestion: linkQuestion, nameLinks: nameLinks, heard: heard, when: when, refusalText: refusalText, citeLine: citeLine, iconOf: iconOf, pick: pick, unasked: unasked, sayIn: sayIn, asTitles: asTitles, answerLang: answerLang, spread: spread, mentioned: mentioned, mermaidConfig: mermaidConfig, nodeElement: nodeElement, diagramCaption: diagramCaption, nodeHref: nodeHref, oriented: oriented, follow: follow, place: place, placed: placed, lockupOf: lockupOf, command: command, backendsOf: backendsOf, CHAT_MODELS: CHAT_MODELS, CHAT_EFFORTS: CHAT_EFFORTS, grantedModels: grantedModels, authorizeUrl: authorizeUrl, returnOf: returnOf, lapsed: lapsed, claimsOf: claimsOf, picked: picked, tryPick: tryPick, connected: connected, tryRows: tryRows, commitOf: commitOf, seconds: seconds, rangeOf: rangeOf, versionsOf: versionsOf, graphHref: graphHref, entityOf: entityOf, graphTarget: graphTarget, giveUpFile: giveUpFile, storageFull: storageFull };
 
   // ─── The page ─────────────────────────────────────────────────────────────────────────────
   var tag = document.currentScript;
@@ -1379,7 +1414,11 @@
     if (!f) return;
     var host = f.host, w = host.clientWidth;
     if (!w || w === f.width) return;
-    var canvas = f.viewer.get("canvas"), inner = canvas.viewbox().inner;
+    // The library keeps the view it last measured; one measured while the box stood hidden, a
+    // restored answer's behind a closed panel, holds no drawing at all, so it is measured afresh.
+    var canvas = f.viewer.get("canvas");
+    canvas.resized();
+    var inner = canvas.viewbox().inner;
     if (!inner || !inner.width || !inner.height) return;
     f.width = w;
     var band = logoBand(host), k = Math.min(1, (w - 2 * FLOW_PAD) / inner.width), h = Math.ceil(inner.height * k + FLOW_PAD + band);

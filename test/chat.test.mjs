@@ -15,7 +15,7 @@ const src = fs.readFileSync(path.join(PKG, "assets", "chat.js"), "utf8");
 globalThis.window = globalThis;
 globalThis.document = { currentScript: null, documentElement: { lang: "en" } };
 new Function(src)();
-const { md, readEvents, strings, link, refocus, asked, linkQuestion, nameLinks, heard, when, refusalText, citeLine, iconOf, pick, unasked, spread, mentioned, mermaidConfig, nodeElement, diagramCaption, nodeHref, oriented, follow, place, placed, lockupOf, command, picked, tryRows, tryPick, connected, commitOf, seconds, rangeOf, versionsOf, graphHref, entityOf, graphTarget, sayIn, asTitles, answerLang, CHAT_MODELS, CHAT_EFFORTS, grantedModels, authorizeUrl, returnOf, lapsed, claimsOf, backendsOf } = globalThis.rbChat;
+const { md, readEvents, strings, link, refocus, asked, linkQuestion, nameLinks, heard, when, refusalText, citeLine, iconOf, pick, unasked, spread, mentioned, mermaidConfig, nodeElement, diagramCaption, nodeHref, oriented, follow, place, placed, lockupOf, command, picked, tryRows, tryPick, connected, commitOf, seconds, rangeOf, versionsOf, graphHref, entityOf, graphTarget, sayIn, asTitles, answerLang, CHAT_MODELS, CHAT_EFFORTS, grantedModels, authorizeUrl, returnOf, lapsed, claimsOf, backendsOf, giveUpFile, storageFull } = globalThis.rbChat;
 
 test("the subset renders, and everything is escaped first", () => {
   assert.equal(md("One **bold** and *it* and `x<y`."), "<p>One <strong>bold</strong> and <em>it</em> and <code>x&lt;y</code>.</p>");
@@ -1318,4 +1318,26 @@ test("the German strings say du, never Sie, as the sign-in at id.blust.ch does",
   (function walk(v) { if (typeof v === "string") all.push(v); else if (v && typeof v === "object") Object.values(v).forEach(walk); })(strings("de"));
   assert.ok(all.length > 50, "the walk reaches the German strings");
   assert.deepEqual(all.filter((s) => /\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)\b/.test(s)), []);
+});
+
+test("a full store takes the file off the oldest flow that still has one, and leaves the event it drew from", () => {
+  const flow = (n) => ({ shape: "steps", title: `Flow ${n}`, mermaid: "flowchart LR", nodes: [], xml: `<definitions id="${n}"/>`, elements: [{ element: `Step_${n}`, id: `s${n}` }] });
+  const a = flow(1), b = flow(2), plain = { shape: "process", title: "P", mermaid: "flowchart LR", nodes: [] };
+  const turns = [{ role: "user", content: "one" }, { role: "assistant", content: "x", diagrams: [plain, a] }, { role: "user", content: "two" }, { role: "assistant", content: "y", diagrams: [b] }];
+  assert.equal(giveUpFile(turns), true);
+  assert.deepEqual(turns[1].diagrams[1], { shape: "steps", title: "Flow 1", mermaid: "flowchart LR", nodes: [] }, "the oldest flow keeps its source and loses its file");
+  assert.equal(turns[1].diagrams[0], plain, "a picture with no file is left as it was");
+  assert.equal(typeof a.xml, "string", "the event a figure drew from keeps its file");
+  assert.equal(turns[3].diagrams[0], b, "the newest flow keeps its file");
+  assert.equal(giveUpFile(turns), true);
+  assert.equal(turns[3].diagrams[0].xml, undefined);
+  assert.equal(giveUpFile(turns), false, "nothing left to give up");
+  assert.equal(giveUpFile([{ role: "assistant", content: "z" }]), false, "a turn with no pictures");
+});
+
+test("only a full store counts as full", () => {
+  assert.equal(storageFull({ name: "QuotaExceededError" }), true);
+  assert.equal(storageFull({ name: "NS_ERROR_DOM_QUOTA_REACHED" }), true);
+  assert.equal(storageFull({ name: "SecurityError" }), false);
+  assert.equal(storageFull(null), false);
 });

@@ -72,7 +72,8 @@ body{background:var(--ground);color:var(--ink)}
 // What the next POST answers, and whether the viewer's script is served at all.
 // `hold` keeps the viewer's script back until the promise it names settles, so a test can press
 // Expand before the viewer has arrived.
-const state = { events: [], viewer: true, hold: null };
+// `queue` answers each POST in turn, for a conversation of several questions.
+const state = { events: [], viewer: true, hold: null, queue: null };
 const sse = (events) => events.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join("");
 let server, base, browser;
 // What the page's content policy refused; the page runs under the one `design sync` writes.
@@ -82,7 +83,7 @@ afterEach(() => { assert.deepEqual(refused.splice(0), []); });
 before(async () => {
   server = http.createServer((req, res) => {
     const url = req.url.split("?")[0];
-    if (req.method === "POST" && url === "/chat") { res.writeHead(200, { "content-type": "text/event-stream" }); res.end(sse(state.events)); return; }
+    if (req.method === "POST" && url === "/chat") { res.writeHead(200, { "content-type": "text/event-stream" }); res.end(sse(state.queue && state.queue.length ? state.queue.shift() : state.events)); return; }
     const files = {
       "/": ["text/html", withPolicy(PAGE)],
       "/strict": ["text/html", STRICT],
@@ -149,6 +150,7 @@ async function asked(events, { viewer = true, viewport, theme = "dark", hold = n
   state.events = [...events, ["done", { model: null, spent: 1, dayLeft: 1 }]];
   state.viewer = viewer;
   state.hold = hold;
+  state.queue = null;
   const page = await browser.newPage(viewport ? { viewport } : {});
   const requests = [];
   page.on("request", (r) => requests.push(r.url()));
@@ -682,5 +684,100 @@ test("a theme switch keeps the keys' focus on the same element in the dialog", a
     return { inDialog: !!(a && a.closest && a.closest("dialog.rbmodal[open]")), inNew: !!(a && a.closest && a.closest(".rbchat-flow") && !a.closest(".rbchat-flow").rbOld), element: g ? g.getAttribute("data-element-id") : null };
   });
   assert.deepEqual(focus, { inDialog: true, inNew: true, element: step.element });
+  await page.close();
+});
+
+// ─── Kept for the session ──────────────────────────────────────────────────────────────────
+
+// A conversation of several answers, one question each, on a fresh tab; `init` runs in the page
+// before anything of it does.
+async function talked(answers, { init, viewport = { width: 1280, height: 900 } } = {}) {
+  state.queue = answers.map((events) => [...events, ["done", { model: null, spent: 1, dayLeft: 1 }]]);
+  state.viewer = true; state.hold = null;
+  const page = await browser.newPage({ viewport });
+  if (init) await page.addInitScript(init[0], init[1]);
+  await page.goto(base + "/widget");
+  await page.click(".rbchat-open");
+  for (let i = 0; i < answers.length; i++) {
+    await page.fill(".rbchat-form textarea", `question ${i + 1}`);
+    await page.press(".rbchat-form textarea", "Enter");
+    await page.waitForFunction((n) => document.querySelectorAll(".rbchat-assistant[aria-live]").length === n, i + 1);
+  }
+  return page;
+}
+// Every flow drawn by the viewer, in the order of the answers, fitted and whole.
+const flowsDrawn = (page, n) => page.waitForFunction((n) => {
+  const f = [...document.querySelectorAll(".rbchat-assistant .rbchat-flow:not(.rbchat-flow-next)")];
+  return f.length === n && f.every((x) => x.style.height !== "" && x.querySelector("a.bjs-powered-by"));
+}, n);
+
+test("a flow comes back after a reload, drawn from its file", async () => {
+  const d = PICTURES["steps-file"];
+  const step = d.elements.find((e) => d.xml.includes(`<task id="${e.element}"`));
+  const page = await talked([[["diagram", d], ["text", { text: "Build a change." }]]]);
+  await flowsDrawn(page, 1);
+  await page.reload();
+  await flowsDrawn(page, 1);
+  assert.equal(await page.$$eval(".rbchat-diagram-box svg[aria-roledescription]", (els) => els.length), 0, "no Mermaid picture");
+  assert.equal((await linkOf(page, ".rbchat-diagram", step.element)).href, `/model/?stage=expanded#${step.id}`, "its elements link again");
+  assert.equal(await page.$$eval(".rbchat-diagram-save", (els) => els.length), 1, "its file can be saved again");
+  assertFitted(await placed(page), "after the reload");
+  // Behind a closed panel it is drawn into a log with no width, and fitted once the panel opens.
+  await page.click(".rbchat-close");
+  await page.reload();
+  await page.waitForSelector(".rbchat-assistant .rbchat-flow:not(.rbchat-flow-next)", { state: "attached" });
+  await page.click(".rbchat-open");
+  await flowsDrawn(page, 1);
+  assertFitted(await placed(page), "once the panel opens");
+  await page.close();
+});
+
+test("a flow's drawing is not kept among the pictures", async () => {
+  const page = await talked([[["diagram", PICTURES["steps-file"]], ["diagram", PICTURES.process], ["text", { text: "Two pictures." }]]]);
+  await flowsDrawn(page, 1);
+  await page.waitForSelector(".rbchat-diagram-box svg[aria-roledescription]");
+  const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat-pictures") || "[]"));
+  assert.equal(kept.length, 1, "the Mermaid picture is kept as its drawing");
+  assert.ok(kept.every((p) => !/djs-container|bjs-powered-by/.test(p.html)), "and the flow's is not");
+  const turn = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat")).turns.find((t) => t.role === "assistant"));
+  assert.equal(turn.diagrams[0].xml, PICTURES["steps-file"].xml, "the flow is kept as its file, in its turn");
+  await page.close();
+});
+
+test("a full store costs the oldest flows their files and keeps the conversation", async () => {
+  // A store that refuses, as a browser's does, above a size where two flows fit and a third
+  // does not. A flow's event is what its turn keeps.
+  const one = JSON.stringify(PICTURES["steps-file"]).length;
+  const limit = Math.round(2.5 * one) + 20000;
+  const refuse = (limit) => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === window.sessionStorage) {
+        let size = String(key).length + String(value).length;
+        for (let i = 0; i < this.length; i++) { const k = this.key(i); if (k !== key) size += k.length + this.getItem(k).length; }
+        if (size > limit) throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      }
+      return set.call(this, key, value);
+    };
+  };
+  const answer = (n) => [["diagram", { ...PICTURES["steps-file"], title: `Flow ${n}` }], ["text", { text: `Flow ${n}.` }]];
+  const page = await talked([answer(1), answer(2), answer(3)], { init: [refuse, limit] });
+  await flowsDrawn(page, 3);
+  const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat")));
+  assert.ok(kept, "the conversation is kept");
+  assert.equal(kept.turns.length, 6, "every turn of it");
+  const files = kept.turns.filter((t) => t.role === "assistant").map((t) => typeof t.diagrams[0].xml === "string");
+  assert.deepEqual(files, [false, true, true], "the oldest flow gave up its file, the newer two keep theirs");
+  const pictures = kept.turns.filter((t) => t.role === "assistant").map((t) => t.diagrams[0]);
+  assert.ok(pictures.every((d) => typeof d.mermaid === "string"), "each keeps its source");
+  assert.equal("elements" in pictures[0], false, "the one without a file keeps no elements either");
+  assert.equal(await page.$$eval(".rbchat-assistant .rbchat-flow:not(.rbchat-flow-next)", (els) => els.length), 3, "on this page nothing changes its kind");
+  // Drawn again on the next page: the oldest from its source, the two newer from their files.
+  await page.reload();
+  await flowsDrawn(page, 2);
+  await page.waitForSelector(".rbchat-assistant .rbchat-diagram-box svg[aria-roledescription]");
+  const kinds = await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => figs.map((f) => (f.querySelector(".rbchat-flow") ? "file" : f.querySelector("svg[aria-roledescription]") ? "source" : "none")));
+  assert.deepEqual(kinds, ["source", "file", "file"]);
+  assert.equal(await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => !!figs[0].querySelector(".rbchat-diagram-save")), false, "the oldest offers no file");
   await page.close();
 });
