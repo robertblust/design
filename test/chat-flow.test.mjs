@@ -906,3 +906,25 @@ test("expanded on a touch screen, a flow pans with a finger and zooms with a pin
   assert.equal(await viewOf(page, ".rbchat-assistant .rbchat-diagram"), still, "a pinch leaves the column's drawing as it was");
   await page.close();
 });
+
+test("a press let go outside a flow does not swallow the next Enter on its link", async () => {
+  const d = PICTURES["steps-file"];
+  const step = d.elements.find((e) => d.xml.includes(`<task id="${e.element}"`));
+  const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  // Pressed on a step in the column, let go outside the picture's box, on the answer's text.
+  const on = await page.$eval(`.rbchat-diagram .djs-element[data-element-id="${step.element}"]`, (g) => { g.scrollIntoView({ block: "center" }); const r = g.querySelector(".djs-visual rect").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const off = await page.$eval(".rbchat-assistant .rbchat-body", (b) => { const r = b.getBoundingClientRect(); return { x: r.left + 10, y: r.top + r.height / 2 }; });
+  await page.mouse.move(on.x, on.y);
+  await page.mouse.down();
+  await page.mouse.move(off.x, off.y, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  assert.equal(await page.$$eval("iframe.rbchat-graph-frame", (els) => els.length), 0, "the press opened nothing");
+  // Enter on the step's link, focused, follows it.
+  await page.$eval(`.rbchat-diagram .djs-element[data-element-id="${step.element}"]`, (g) => g.closest("a").focus());
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("iframe.rbchat-graph-frame");
+  assert.match(await page.$eval("iframe.rbchat-graph-frame", (f) => f.getAttribute("src")), new RegExp(`#${step.id}$`));
+  await page.close();
+});

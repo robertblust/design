@@ -1426,11 +1426,22 @@
     if (box.rbStill) return;
     box.rbStill = true;
     var press = null;
-    box.addEventListener("pointerdown", function(ev){ press = { x: ev.clientX, y: ev.clientY }; });
+    box.addEventListener("pointerdown", function(ev){
+      press = { x: ev.clientX, y: ev.clientY };
+      // A press let go outside the box ends in no click here, so it is forgotten then, or the
+      // next click would be weighed against it.
+      document.addEventListener("pointerup", function up(e){
+        document.removeEventListener("pointerup", up, true);
+        if (!box.contains(e.target)) press = null;
+      }, true);
+    });
+    // A finger that turned into a scroll ends in no click either.
+    box.addEventListener("pointercancel", function(){ press = null; });
     box.addEventListener("click", function(ev){
       var at = press;
       press = null;
-      if (!fig.rbFlow || !at || Math.hypot(ev.clientX - at.x, ev.clientY - at.y) <= MOVED) return;
+      // A click the keyboard made has no press behind it and always goes through.
+      if (ev.detail === 0 || !fig.rbFlow || !at || Math.hypot(ev.clientX - at.x, ev.clientY - at.y) <= MOVED) return;
       ev.preventDefault(); ev.stopPropagation();
     }, true);
   }
