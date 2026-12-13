@@ -25,11 +25,12 @@ copy, and a site that takes a group is a copy.
   dist/assets/bpmn-js.css and dist/assets/diagram-js.css from the bpmn-js package —
   https://github.com/bpmn-io/bpmn-js
   Copyright (c) 2014-present Camunda Services GmbH
-  License: MIT, with a clause on the bpmn.io watermark, in assets/flow-viewer.LICENSE.txt. The
-  license asks that the logo the viewer places in every rendered diagram stays there, unchanged
-  and fully visible, overlapped by nothing. The bundle carries the MIT packages it is built
-  from, diagram-js, bpmn-moddle, moddle, moddle-xml, saxen, min-dash, min-dom, tiny-svg, ids
-  and inherits-browser, with no notices of their own, so they are named here.
+  License: the bpmn.io license, the MIT license with a condition on the logo, in
+  assets/flow-viewer.LICENSE.txt. The license asks that the logo the viewer places in every
+  rendered diagram stays there, unchanged and fully visible, overlapped by nothing. The bundle
+  is also built from packages under the MIT, ISC and Apache 2.0 licenses and carries none of
+  their notices, so they are in assets/flow-viewer.third-party.LICENSE.txt, which this package
+  writes from each package's own license file and ships beside the bundle.
 
 - assets/fonts/Bricolage-var.woff2, subset to the characters the sites use
   Upstream: Bricolage Grotesque — https://github.com/ateliertriay/bricolage

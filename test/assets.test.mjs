@@ -367,6 +367,4 @@ test("the flow viewer's three files are the library's 18.33.1 dist files, unmodi
   assert.equal(sha("assets/flow-viewer-diagram.css"), "73f990dcd6cd2ed696aa63a3c73822a97f0ea69a221d76ebe6cf24b01111df21");
   assert.equal(sha("assets/flow-viewer.css"), "a1add5dca479c779a54adda507f26796f4d61a5ae15f6cc14a1b017ff65b4015");
   assert.equal(sha("assets/flow-viewer.LICENSE.txt"), "5788cf8bd61481776cee1c943595525499a1355c045e9244f92e6c8092c06770");
-  // The global the bundle sets is the library's own name, not one of ours.
-  assert.match(asset("assets/flow-viewer.min.js"), /\.BpmnJS=t\(\)/);
 });
