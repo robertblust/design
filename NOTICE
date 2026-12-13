@@ -20,6 +20,17 @@ copy, and a site that takes a group is a copy.
   License: MIT, in assets/mermaid.LICENSE.txt. The bundle carries the notices of the packages
   it includes inline, under "Bundled license information".
 
+- assets/flow-viewer.min.js, assets/flow-viewer.css and assets/flow-viewer-diagram.css, unmodified
+  Upstream: bpmn-js 18.33.1, dist/bpmn-navigated-viewer.production.min.js,
+  dist/assets/bpmn-js.css and dist/assets/diagram-js.css from the bpmn-js package —
+  https://github.com/bpmn-io/bpmn-js
+  Copyright (c) 2014-present Camunda Services GmbH
+  License: MIT, with a clause on the bpmn.io watermark, in assets/flow-viewer.LICENSE.txt. The
+  license asks that the logo the viewer places in every rendered diagram stays there, unchanged
+  and fully visible, overlapped by nothing. The bundle carries the MIT packages it is built
+  from, diagram-js, bpmn-moddle, moddle, moddle-xml, saxen, min-dash, min-dom, tiny-svg, ids
+  and inherits-browser, with no notices of their own, so they are named here.
+
 - assets/fonts/Bricolage-var.woff2, subset to the characters the sites use
   Upstream: Bricolage Grotesque — https://github.com/ateliertriay/bricolage
   Copyright 2022 The Bricolage Grotesque Project Authors

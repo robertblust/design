@@ -23,9 +23,19 @@ test("names exactly the groups this release ships", () => {
   assert.deepEqual([...GROUP_NAMES].sort(), ["chat", "files", "fonts", "stage"]);
 });
 
-test("the chat group carries the widget's script and stylesheet, the Octicon's license, and Mermaid with its license", () => {
+test("the chat group carries the widget's script and stylesheet, the Octicon's license, Mermaid and the flow viewer, each with its license", () => {
   const dests = GROUPS.chat.map(([, to]) => to).sort();
-  assert.deepEqual(dests, ["chat.css", "chat.js", "mermaid.LICENSE.txt", "mermaid.min.js", "octicons.LICENSE.txt"]);
+  assert.deepEqual(dests, [
+    "chat.css",
+    "chat.js",
+    "flow-viewer-diagram.css",
+    "flow-viewer.LICENSE.txt",
+    "flow-viewer.css",
+    "flow-viewer.min.js",
+    "mermaid.LICENSE.txt",
+    "mermaid.min.js",
+    "octicons.LICENSE.txt",
+  ]);
 });
 
 test("every listed source file exists in the package", () => {
@@ -89,6 +99,9 @@ test("every third-party file travels in a group beside its license", () => {
     "d3.v7.min.js": "d3.LICENSE.txt",
     "chat.js": "octicons.LICENSE.txt",
     "mermaid.min.js": "mermaid.LICENSE.txt",
+    "flow-viewer.min.js": "flow-viewer.LICENSE.txt",
+    "flow-viewer.css": "flow-viewer.LICENSE.txt",
+    "flow-viewer-diagram.css": "flow-viewer.LICENSE.txt",
   };
   for (const [name, pairs] of Object.entries(GROUPS)) {
     if (name === "files") continue;

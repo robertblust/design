@@ -357,3 +357,16 @@ test("mermaid.min.js is Mermaid 12.0.0's dist file, unmodified, and its license 
   assert.equal(sha("assets/mermaid.LICENSE.txt"), "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80");
   assert.match(asset("assets/mermaid.min.js"), /globalThis\["mermaid"\]/);
 });
+
+// The flow viewer is the library's release as npm carries it, its navigated viewer's bundle and
+// its two stylesheets, byte for byte under names of our own: its license asks that the logo it
+// draws is neither removed nor changed, and a file edited here could no longer show it does not.
+test("the flow viewer's three files are the library's 18.33.1 dist files, unmodified, and its license is the upstream text", () => {
+  const sha = (rel) => crypto.createHash("sha256").update(fs.readFileSync(path.join(PKG, rel))).digest("hex");
+  assert.equal(sha("assets/flow-viewer.min.js"), "906638724912858a3cca33ba81c6243dece74d7be136dad5685e626ada618d75");
+  assert.equal(sha("assets/flow-viewer-diagram.css"), "73f990dcd6cd2ed696aa63a3c73822a97f0ea69a221d76ebe6cf24b01111df21");
+  assert.equal(sha("assets/flow-viewer.css"), "a1add5dca479c779a54adda507f26796f4d61a5ae15f6cc14a1b017ff65b4015");
+  assert.equal(sha("assets/flow-viewer.LICENSE.txt"), "5788cf8bd61481776cee1c943595525499a1355c045e9244f92e6c8092c06770");
+  // The global the bundle sets is the library's own name, not one of ours.
+  assert.match(asset("assets/flow-viewer.min.js"), /\.BpmnJS=t\(\)/);
+});
