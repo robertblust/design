@@ -255,6 +255,21 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
    --ground under [data-theme="light"] in the tokens, which no token on a dark page holds. Under
    the logo in the stacking order and over the drawing, which leaves the logo's corner free. */
 .rbchat-flow-plate{position:absolute; z-index:1; background:#FAF9F5; border-radius:4px}
+/* An element of a flow is a link, as a Mermaid picture's node is: its name in the family's link
+   color, underlined on hover and keyboard focus. The library writes a label's color on the text
+   itself, so the color needs !important, as it does for Mermaid. The rules stop at the drawing's
+   svg, so the logo's link, which holds an svg and stands in none, is not one they reach. */
+.rbchat-flow svg a{cursor:pointer}
+.rbchat-flow svg a text{fill:var(--c-mid)!important}
+.rbchat-flow svg a:hover text,.rbchat-flow svg a:focus-visible text{text-decoration-line:underline}
+.rbchat-flow svg a:focus-visible{outline:2px solid var(--c-mid); outline-offset:2px}
+/* In the dialog the flow fills the sheet, which its own viewer zooms and pans. */
+.rbchat-flow-box{position:relative; overflow:hidden}
+.rbchat-flow-box .rbchat-flow{height:100%}
+/* Saving the file sits beside Expand, a link as quiet as Expand until it is pointed at. */
+.rbchat-diagram-save{color:var(--dim); font-size:.8rem; text-decoration:none; padding:.2rem .35rem; border-radius:6px}
+.rbchat-diagram-save:hover,.rbchat-diagram-save:focus-visible{color:var(--ink); text-decoration:underline; outline:none}
+.rbchat-diagram-save:focus-visible{outline:2px solid var(--c-mid); outline-offset:2px}
 .rbchat-diagram-box pre{margin:.3rem 0 0;white-space:pre-wrap;font-family:"Plex Mono",ui-monospace,Menlo,monospace;font-size:.78rem;color:var(--ink)}
 /* A picture's full screen is the family's one modal (modal.css). What the picture brings to it:
    the zoom controls in the modal's head, and its box filling the modal's body. */

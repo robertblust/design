@@ -305,8 +305,9 @@ async function bareLogo() {
   return logo;
 }
 // The logo where the widget drew the picture: what it is, where it lies, what lies over it and
-// what is behind it at its center and its four corners, and its contrast against that.
-const logoAt = (page) => page.$eval(".rbchat-diagram", (fig) => {
+// what is behind it at its center and its four corners, and its contrast against that. `root` is
+// what holds the picture: the figure in the column, or the dialog's body.
+const logoAt = (page, root = ".rbchat-diagram") => page.$eval(root, (fig) => {
   const logo = fig.querySelector(".rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by");
   // A point is hit only where it is on screen, so the logo is scrolled into the log's view first.
   logo.scrollIntoView({ block: "center" });
@@ -367,5 +368,199 @@ test("the logo is the library's, in the picture, and stands out in both themes",
       assert.ok(logo.at.every((p) => p.behind === "rbchat-flow-plate"), `dark: the plate is what is behind the logo ${JSON.stringify(logo.at)}`);
     } else assert.equal(logo.plate, null, "light: no plate");
   }
+  await page.close();
+});
+
+// ─── Links, stillness, the dialog and the file ─────────────────────────────────────────────
+
+// The model page a link names, and the link an element of the drawing carries, if any.
+const linkOf = (page, root, element) => page.$eval(root, (r, element) => {
+  const g = r.querySelector(`.rbchat-flow:not(.rbchat-flow-next) .djs-element[data-element-id="${element}"]`);
+  if (!g) return { drawn: false };
+  const a = g.closest("a");
+  return { drawn: true, href: a ? a.getAttribute("href") : null, label: a ? a.getAttribute("aria-label") : null };
+}, element);
+// The viewer's place and scale, as the transform of its viewport says them.
+const viewOf = (page, root) => page.$eval(root, (r) => r.querySelector(".rbchat-flow:not(.rbchat-flow-next) .djs-container svg .viewport").getAttribute("transform") || "");
+const scaleOf = (transform) => Number((transform.match(/matrix\(([^,\s]+)/) || [])[1] || 1);
+const DIALOG = "dialog.rbmodal[open] .rbmodal-body";
+const gateways = (xml) => [...xml.matchAll(/<(\w*Gateway) id="([^"]+)"/g)].map((m) => m[2]);
+async function expanded(page) {
+  await page.click(".rbchat-diagram .rbchat-diagram-full");
+  // The dialog's drawing is shown only once it is whole and fitted.
+  await page.waitForSelector(`${DIALOG} .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by`);
+}
+
+test("an element of a flow is a link into the model and a gateway is none", async () => {
+  const d = PICTURES["steps-file"];
+  const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  for (const e of d.elements) {
+    const l = await linkOf(page, ".rbchat-diagram", e.element);
+    assert.ok(l.drawn, `${e.element} is drawn`);
+    assert.equal(l.href, `/model/?stage=expanded#${e.id}`, e.element);
+    assert.ok(l.label, `${e.element} names what it links to`);
+  }
+  const gw = gateways(d.xml);
+  assert.ok(gw.length > 0, "the fixture holds gateways");
+  for (const g of gw) assert.equal((await linkOf(page, ".rbchat-diagram", g)).href, null, `${g} is no link`);
+  // A name is the link color, as a Mermaid node's is.
+  const step = d.elements.find((e) => d.xml.includes(`<task id="${e.element}"`));
+  const color = await page.$eval(".rbchat-diagram-box", (box, step) => {
+    const probe = document.createElement("span");
+    probe.style.color = getComputedStyle(box).getPropertyValue("--c-mid").trim();
+    box.appendChild(probe);
+    const want = getComputedStyle(probe).color;
+    probe.remove();
+    return { want, text: getComputedStyle(box.querySelector(`.djs-element[data-element-id="${step}"] text`)).fill };
+  }, step.element);
+  assert.equal(color.text, color.want, "a step's name takes the link color");
+  // A click on a step opens the graph at that step, as a click on a Mermaid node does.
+  await page.$eval(`.rbchat-diagram .djs-element[data-element-id="${step.element}"]`, (g) => g.scrollIntoView({ block: "center" }));
+  const box = await page.$eval(`.rbchat-diagram .djs-element[data-element-id="${step.element}"] .djs-visual rect`, (r) => { const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await page.mouse.click(box.x, box.y);
+  await page.waitForSelector("iframe.rbchat-graph-frame");
+  assert.match(await page.$eval("iframe.rbchat-graph-frame", (f) => f.getAttribute("src")), new RegExp(`#${step.id}$`));
+  await page.close();
+  // And so does the keyboard, on a link focused and pressed.
+  const other = d.elements.find((e) => e !== step && d.xml.includes(`<task id="${e.element}"`));
+  const { page: keys } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(keys);
+  await keys.$eval(`.rbchat-diagram .djs-element[data-element-id="${other.element}"]`, (g) => g.closest("a").focus());
+  assert.equal(await keys.evaluate(() => document.activeElement && document.activeElement.tagName.toLowerCase()), "a", "the link takes the focus");
+  await keys.keyboard.press("Enter");
+  await keys.waitForSelector("iframe.rbchat-graph-frame");
+  assert.match(await keys.$eval("iframe.rbchat-graph-frame", (f) => f.getAttribute("src")), new RegExp(`#${other.id}$`));
+  await keys.close();
+});
+
+test("in the column the wheel scrolls the page and a drag moves nothing", async () => {
+  // A long answer under the picture, so the log has somewhere to scroll.
+  const long = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of a long answer.`).join("\n\n");
+  const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: long }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  const at = await page.$eval(".rbchat-diagram .rbchat-flow", (f) => { f.scrollIntoView({ block: "center" }); const b = f.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 3 }; });
+  const scrolled = () => page.$eval(".rbchat-log", (l) => l.scrollTop);
+  const view = await viewOf(page, ".rbchat-diagram"), top = await scrolled();
+  // Up, since the log stands at its end once the answer is placed.
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.wheel(0, -240);
+  await page.waitForFunction((t) => document.querySelector(".rbchat-log").scrollTop !== t, top);
+  assert.equal(await viewOf(page, ".rbchat-diagram"), view, "the wheel leaves the drawing where it was");
+  const now = await page.$eval(".rbchat-diagram .rbchat-flow", (f) => { const b = f.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 3 }; });
+  await page.mouse.move(now.x, now.y);
+  await page.mouse.down();
+  await page.mouse.move(now.x + 90, now.y + 40, { steps: 6 });
+  await page.mouse.up();
+  assert.equal(await viewOf(page, ".rbchat-diagram"), view, "a drag leaves the drawing where it was");
+  await page.close();
+});
+
+test("expanded, a flow zooms with the wheel and pans with a drag, and the widget's zoom is not shown", async () => {
+  const d = PICTURES["steps-file"];
+  const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await expanded(page);
+  assert.equal(await page.$$eval("dialog.rbmodal[open] .rbchat-modal-zoom", (els) => els.filter((e) => e.offsetParent !== null).length), 0, "the widget's zoom is not shown");
+  assert.equal(await page.$$eval(".rbchat-assistant .rbchat-diagram-box .rbchat-flow", (els) => els.length), 1, "the column keeps its own drawing");
+  // Fitted on opening: the drawing lies inside the dialog's box.
+  const fit = await page.$eval(DIALOG, (body) => {
+    const box = body.querySelector(".rbchat-diagram-box").getBoundingClientRect(), drawn = body.querySelector(".djs-container svg .viewport").getBoundingClientRect();
+    return { inside: drawn.left >= box.left - 0.5 && drawn.right <= box.right + 0.5 && drawn.top >= box.top - 0.5 && drawn.bottom <= box.bottom + 0.5, wide: drawn.width / box.width };
+  });
+  assert.ok(fit.inside && fit.wide > 0.5, JSON.stringify(fit));
+  const step = d.elements.find((e) => d.xml.includes(`<task id="${e.element}"`));
+  assert.equal((await linkOf(page, DIALOG, step.element)).href, `/model/?stage=expanded#${step.id}`, "the dialog's elements link too");
+  const center = await page.$eval(`${DIALOG} .rbchat-diagram-box`, (b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const before = await viewOf(page, DIALOG);
+  // The wheel zooms with Ctrl or ⌘ held, as a trackpad's pinch does, the widget's own convention.
+  await page.mouse.move(center.x, center.y);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.up("Control");
+  await page.waitForFunction(([root, was]) => document.querySelector(`${root} .djs-container svg .viewport`).getAttribute("transform") !== was, [DIALOG, before]);
+  const zoomed = await viewOf(page, DIALOG);
+  assert.ok(scaleOf(zoomed) > scaleOf(before), `zoomed in: ${before} → ${zoomed}`);
+  // A drag moves it, at the same scale.
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(center.x + 120, center.y + 60, { steps: 8 });
+  await page.mouse.up();
+  const panned = await viewOf(page, DIALOG);
+  assert.notEqual(panned, zoomed, "a drag pans");
+  assert.ok(Math.abs(scaleOf(panned) - scaleOf(zoomed)) < 1e-6, `a drag does not zoom: ${zoomed} → ${panned}`);
+  assert.equal(await page.$$eval("iframe.rbchat-graph-frame", (els) => els.length), 0, "a drag that ends on a link opens nothing");
+  // A theme switch while it is open draws both again from the file: the dialog's at the view the
+  // visitor left it at, and every element of both still a link.
+  await page.$$eval(".rbchat-flow", (els) => els.forEach((f) => { f.rbOld = true; }));
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+  await page.waitForFunction((root) => { const f = document.querySelector(`${root} .rbchat-flow:not(.rbchat-flow-next)`); return f && !f.rbOld; }, DIALOG);
+  const after = await viewOf(page, DIALOG);
+  assert.ok(Math.abs(scaleOf(after) - scaleOf(panned)) < 1e-6, `the visitor's zoom is kept: ${panned} → ${after}`);
+  assert.equal((await linkOf(page, DIALOG, step.element)).href, `/model/?stage=expanded#${step.id}`, "the dialog's elements still link");
+  await page.waitForFunction(() => { const f = document.querySelectorAll(".rbchat-assistant .rbchat-flow"); return f.length === 1 && !f[0].rbOld && !f[0].classList.contains("rbchat-flow-next"); });
+  assert.equal((await linkOf(page, ".rbchat-assistant .rbchat-diagram", step.element)).href, `/model/?stage=expanded#${step.id}`, "the column's elements still link");
+  await page.close();
+});
+
+test("closing the dialog leaves the picture in the column", async () => {
+  const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  const state = () => page.$eval(".rbchat-assistant .rbchat-diagram", (fig) => {
+    const f = fig.querySelector(".rbchat-flow");
+    return { same: f.rbMark === true, height: f.style.height, view: f.querySelector(".djs-container svg .viewport").getAttribute("transform"), shapes: f.querySelectorAll(".djs-shape").length, inFigure: fig.contains(fig.querySelector(".rbchat-diagram-box")), flows: fig.querySelectorAll(".rbchat-flow").length };
+  });
+  await page.$eval(".rbchat-assistant .rbchat-diagram .rbchat-flow", (f) => { f.rbMark = true; });
+  const before = await state();
+  await expanded(page);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("dialog.rbmodal[open]"));
+  assert.deepEqual(await state(), before, "the column's drawing is the one it was, where it was");
+  assert.equal(await page.$$eval(".rbchat-flow", (els) => els.length), 1, "the dialog's drawing is gone");
+  await page.close();
+});
+
+test("the logo stands out in the dialog in both themes", async () => {
+  const bare = await bareLogo();
+  const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await expanded(page);
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") {
+      // The theme changes while the dialog is open: the dialog's drawing is drawn again in it.
+      await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+      await page.waitForFunction((root) => !document.querySelector(`${root} .rbchat-flow-plate`) && !document.querySelector(`${root} .rbchat-flow-next`), DIALOG);
+      await page.waitForSelector(`${DIALOG} .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by`);
+    }
+    const logo = await logoAt(page, DIALOG);
+    assert.equal(logo.logos, 1, `${theme}: one logo in the dialog`);
+    assert.equal(logo.html, bare.html, `${theme}: the logo as the library draws it`);
+    assert.ok(logo.inside, `${theme}: the logo lies inside the dialog`);
+    for (const p of logo.at) {
+      assert.ok(p.inStack, `${theme}: the logo is hit ${JSON.stringify(logo.at)}`);
+      assert.deepEqual(p.over, [], `${theme}: nothing of ours over the logo`);
+      assert.ok(p.contrast >= 3, `${theme}: ${p.contrast.toFixed(2)} against ${p.behind}`);
+    }
+    if (theme === "dark") assert.ok(logo.plate && logo.at.every((p) => p.behind === "rbchat-flow-plate"), `dark: the plate is behind the logo ${JSON.stringify(logo.at)}`);
+    else assert.equal(logo.plate, null, "light: no plate");
+  }
+  await page.close();
+});
+
+test("the file is saved under the flow's name", async () => {
+  const d = PICTURES["steps-file"];
+  for (const [picture, name] of [[d, "build-a-change.bpmn"], [{ ...d, title: null }, "flow.bpmn"]]) {
+    const { page } = await asked([["diagram", picture], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    assert.equal(await page.textContent(".rbchat-diagram .rbchat-diagram-save"), "Save the file");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click(".rbchat-diagram .rbchat-diagram-save")]);
+    assert.equal(download.suggestedFilename(), name);
+    assert.equal(fs.readFileSync(await download.path(), "utf8"), d.xml, "the file's bytes, unchanged");
+    await page.close();
+  }
+  // A picture drawn from its source alone offers no file.
+  const { page } = await asked([["diagram", PICTURES.steps], ["text", { text: "A flow." }]]);
+  await page.waitForSelector(".rbchat-diagram-box svg a");
+  assert.equal(await page.$$eval(".rbchat-diagram-save", (els) => els.length), 0);
   await page.close();
 });
