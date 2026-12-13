@@ -3,7 +3,7 @@
   <collaboration id="Flow_01a26a19-4ebd-797a-bae0-5bb188ecb34a_collaboration">
     <participant id="Flow_01a26a19-4ebd-797a-bae0-5bb188ecb34a" name="Build a change" processRef="Flow_01a26a19-4ebd-797a-bae0-5bb188ecb34a_process" />
     <participant id="Party_01a26a19-51b0-7c0c-be4f-bbd345c56162" name="Publish a release" />
-    <messageFlow id="Message_01a26a19-508d-79c3-bffc-cd3d01a0263c_01a26a19-51e7-7964-9fed-96aff3003cf2" name="Release requested" sourceRef="Step_01a26a19-508d-79c3-bffc-cd3d01a0263c" targetRef="Party_01a26a19-51b0-7c0c-be4f-bbd345c56162" />
+    <messageFlow id="Message_01a26a19-508d-79c3-bffc-cd3d01a0263c_01a26a19-51e7-7964-9fed-96aff3003cf2" name="Reviewed change" sourceRef="Step_01a26a19-508d-79c3-bffc-cd3d01a0263c" targetRef="Party_01a26a19-51b0-7c0c-be4f-bbd345c56162" />
   </collaboration>
   <process id="Flow_01a26a19-4ebd-797a-bae0-5bb188ecb34a_process" name="Build a change" isExecutable="false">
     <documentation>Starts when a specification is approved and ends when the reviewed change and its draft page are handed to release.</documentation>
@@ -325,7 +325,7 @@
         <di:waypoint x="1371" y="637" />
         <di:waypoint x="1371" y="764" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1377" y="728" width="65" height="30" />
+          <dc:Bounds x="1377" y="728" width="58" height="30" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Use_01a26a19-4f2d-7a9c-8a39-bd5e74372c70_01a26a19-50cb-7a9a-90b5-b95432731f50_di" bpmnElement="Use_01a26a19-4f2d-7a9c-8a39-bd5e74372c70_01a26a19-50cb-7a9a-90b5-b95432731f50">

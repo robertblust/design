@@ -7,12 +7,12 @@
 // policy reports here is the viewer's and never the page's.
 //
 // test/fixtures/flows/ holds two of the kept files of the meta-model's example at its release
-// v0.102.0, copied byte for byte from its verify/fixtures/flows/.
+// v0.103.0, copied byte for byte from its verify/fixtures/flows/.
 //
 // Then the widget drawing with it: a page carrying chat.js, served with a chat endpoint that
 // answers from a script, as test/chat-diagram.test.mjs serves it. Its pictures are the MCP
-// server's own answers at its release v0.79.0, the `steps` shape over the meta-model's example
-// at v0.102.0, which that release pins: `steps-file` is Build a change asked for with its file,
+// server's own answers at its release v0.80.0, the `steps` shape over the meta-model's example
+// at v0.103.0, which that release pins: `steps-file` is Build a change asked for with its file,
 // and `steps` is Credit a charge asked for without one. They stand in test/fixtures/diagrams.json
 // in the file's own form, the answer as the server gives it but for the model it names.
 import { test, before, after, afterEach } from "node:test";

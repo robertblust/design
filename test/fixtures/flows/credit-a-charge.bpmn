@@ -3,9 +3,9 @@
   <collaboration id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_collaboration">
     <participant id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4" name="Credit a charge" processRef="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_process" />
     <participant id="Party_Customer" name="Customer" />
-    <messageFlow id="Message_01a26a19-53b8-7df1-a797-a14509a58ce5_from" sourceRef="Party_Customer" targetRef="Step_01a26a19-53b8-7df1-a797-a14509a58ce5" />
-    <messageFlow id="Message_01a26a19-5463-733c-bd9f-0d64cd2db899_to" sourceRef="Step_01a26a19-5463-733c-bd9f-0d64cd2db899" targetRef="Party_Customer" />
-    <messageFlow id="Message_01a26a19-549d-74d8-b557-3387e5fda5c2_to" sourceRef="Step_01a26a19-549d-74d8-b557-3387e5fda5c2" targetRef="Party_Customer" />
+    <messageFlow id="Message_01a26a19-53b8-7df1-a797-a14509a58ce5_from" name="Credit request" sourceRef="Party_Customer" targetRef="Step_01a26a19-53b8-7df1-a797-a14509a58ce5" />
+    <messageFlow id="Message_01a26a19-5463-733c-bd9f-0d64cd2db899_to" name="Credit note" sourceRef="Step_01a26a19-5463-733c-bd9f-0d64cd2db899" targetRef="Party_Customer" />
+    <messageFlow id="Message_01a26a19-549d-74d8-b557-3387e5fda5c2_to" name="Refusal with its reason" sourceRef="Step_01a26a19-549d-74d8-b557-3387e5fda5c2" targetRef="Party_Customer" />
   </collaboration>
   <process id="Flow_01a26a19-537f-7405-ac69-458c39ecfad4_process" name="Credit a charge" isExecutable="false">
     <documentation>Starts when a customer disputes a charge and ends when they hold a credit note or the reason there is none.</documentation>
@@ -162,14 +162,23 @@
       <bpmndi:BPMNEdge id="Message_01a26a19-53b8-7df1-a797-a14509a58ce5_from_di" bpmnElement="Message_01a26a19-53b8-7df1-a797-a14509a58ce5_from">
         <di:waypoint x="137" y="453" />
         <di:waypoint x="137" y="202" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="143" y="417" width="51" height="30" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_01a26a19-5463-733c-bd9f-0d64cd2db899_to_di" bpmnElement="Message_01a26a19-5463-733c-bd9f-0d64cd2db899_to">
         <di:waypoint x="704" y="202" />
         <di:waypoint x="704" y="453" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="710" y="432" width="79" height="15" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Message_01a26a19-549d-74d8-b557-3387e5fda5c2_to_di" bpmnElement="Message_01a26a19-549d-74d8-b557-3387e5fda5c2_to">
         <di:waypoint x="576" y="321" />
         <di:waypoint x="576" y="453" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="582" y="417" width="86" height="30" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Use_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052_di" bpmnElement="Use_01a26a19-53f0-7eee-ac53-c550f4e38403_01a26a19-54d6-7832-9839-0079c3897052">
         <di:waypoint x="296" y="132" />
