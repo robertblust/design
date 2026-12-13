@@ -2,7 +2,7 @@ Third-party notices for assets/flow-viewer.min.js
 
 The bundle is the navigated viewer of bpmn-js 18.33.1, unmodified, whose own license is in
 flow-viewer.LICENSE.txt. It is built from the packages below as well, at the versions npm
-resolves for that release, two of them built into another package's own dist file, and it
+resolves for that release, three of them built into another package's own dist file, and it
 carries code that bpmn-js, min-dom and tiny-svg took from other projects.
 
 A package's notice is the one its own license file gives, verbatim; where packages share one
@@ -14,7 +14,7 @@ package.
 ================================================================================
 bpmn-moddle 10.4.0, diagram-js 15.30.1, ids 3.0.2, min-dash 5.1.0,
 min-dom 5.3.0, moddle 8.2.1, moddle-xml 13.0.0, object-refs 0.4.0,
-tiny-svg 4.1.4
+tiny-svg 4.1.4, bpmn-in-color-moddle 0.2.0
 ================================================================================
 
 The MIT License (MIT)
@@ -47,6 +47,9 @@ Copyright (c) 2014-present camunda Services GmbH
 tiny-svg 4.1.4:
 Copyright (c) 2014 Nico Rehwaldt
 Copyright (c) 2015-present camunda Services GmbH
+
+bpmn-in-color-moddle 0.2.0, built into bpmn-moddle 10.4.0's own dist file:
+Copyright (c) 2021 camunda Services GmbH
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
