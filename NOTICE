@@ -28,9 +28,12 @@ copy, and a site that takes a group is a copy.
   License: the bpmn.io license, the MIT license with a condition on the logo, in
   assets/flow-viewer.LICENSE.txt. The license asks that the logo the viewer places in every
   rendered diagram stays there, unchanged and fully visible, overlapped by nothing. The bundle
-  is also built from packages under the MIT, ISC and Apache 2.0 licenses and carries none of
-  their notices, so they are in assets/flow-viewer.third-party.LICENSE.txt, which this package
-  writes from each package's own license file and ships beside the bundle.
+  is also built from other packages and carries code taken from other projects, under the MIT,
+  ISC and Apache 2.0 licenses, with none of their notices; this package writes them into
+  assets/flow-viewer.third-party.LICENSE.txt and ships it beside the bundle. A package's notice
+  comes from its own license file, or where it ships none, from the license it declares; code
+  taken from another project carries the notices of that project's published package, and
+  Snap.svg's copyright line comes from its source file.
 
 - assets/fonts/Bricolage-var.woff2, subset to the characters the sites use
   Upstream: Bricolage Grotesque — https://github.com/ateliertriay/bricolage

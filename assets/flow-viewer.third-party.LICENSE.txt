@@ -2,13 +2,18 @@ Third-party notices for assets/flow-viewer.min.js
 
 The bundle is the navigated viewer of bpmn-js 18.33.1, unmodified, whose own license is in
 flow-viewer.LICENSE.txt. It is built from the packages below as well, at the versions npm
-resolves for that release, and carries code adapted from Snap.svg. Each notice is the one the
-package's own license file gives, verbatim; where packages share one text word for word apart
-from their copyright lines, the text stands once, with each package's lines above it.
+resolves for that release, two of them built into another package's own dist file, and it
+carries code that bpmn-js, min-dom and tiny-svg took from other projects.
+
+A package's notice is the one its own license file gives, verbatim; where packages share one
+text byte for byte apart from their copyright lines, the text stands once, with each
+package's lines above it. A package that ships no license text is named with the license it
+declares. Code taken from another project carries the notices of that project's published
+package.
 
 ================================================================================
 bpmn-moddle 10.4.0, diagram-js 15.30.1, ids 3.0.2, min-dash 5.1.0,
-min-dom 5.3.0, moddle 8.2.1, moddle-xml 13.0.0, object-refs 0.4.0, saxen 11.2.0,
+min-dom 5.3.0, moddle 8.2.1, moddle-xml 13.0.0, object-refs 0.4.0,
 tiny-svg 4.1.4
 ================================================================================
 
@@ -38,10 +43,6 @@ Copyright (c) 2014-present Camunda Services GmbH
 
 object-refs 0.4.0:
 Copyright (c) 2014-present camunda Services GmbH
-
-saxen 11.2.0:
-Copyright (c) 2012 Vopilovskii Konstantin   <flash.vkv@gmail.com>
-Copyright (c) 2017-present Nico Rehwaldt
 
 tiny-svg 4.1.4:
 Copyright (c) 2014 Nico Rehwaldt
@@ -131,11 +132,75 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ================================================================================
+saxen 11.2.0
+================================================================================
+
+The MIT License (MIT)
+saxen 11.2.0:
+Copyright (c) 2012 Vopilovskii Konstantin   <flash.vkv@gmail.com>
+Copyright (c) 2017-present Nico Rehwaldt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+component-event 0.2.1
+================================================================================
+
+MIT License
+
+component-event 0.2.1, built into min-dom 5.3.0's own dist file:
+Copyright (c) 2012 TJ Holowaychuk <tj@vision-media.ca>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
 hat 0.0.3
 ================================================================================
 
 hat 0.0.3, by James Halliday, is built into ids 3.0.2's own dist file, and its package declares
 the license "MIT/X11". The package ships no license text, so none stands here.
+
+================================================================================
+component-classes 1.2.6: the class list min-dom 5.3.0 and tiny-svg 4.1.4 took from it
+================================================================================
+
+min-dom and tiny-svg each carry code "Taken from https://github.com/component/classes", which
+the bundle carries. The comments name no version, so this is the project's last release on npm,
+component-classes 1.2.6. Its package declares the license "MIT", names no author and gives
+its repository as https://github.com/component/classes. The package ships no license text,
+so none stands here.
 
 ================================================================================
 Snap.svg 0.5.1: the string formatter, Snap.format, in bpmn-js's lib/draw/PathMap.js
