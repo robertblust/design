@@ -1204,6 +1204,143 @@
     var root = getComputedStyle(at || document.documentElement), body = document.body ? getComputedStyle(document.body) : null;
     return function(name){ return name === "font" ? (body ? body.fontFamily : "") : root.getPropertyValue(name); };
   }
+
+  // ─── A flow's file ────────────────────────────────────────────────────────────────────────
+  // A flow arrives with its file beside its Mermaid source, and the file is drawn by the viewer
+  // vendored beside this file: its lanes as strips and each step in the shape the standard
+  // gives it, which the source cannot draw. The viewer is fetched as Mermaid is, from the same
+  // folder, the first time a flow arrives and never before. Whatever goes wrong on the way, a
+  // viewer that does not load, a file it refuses or one it cannot draw whole, the picture is
+  // drawn from its Mermaid source as any other, so a visitor sees a picture and never a failure
+  // the source could have spared them. The file itself is never changed.
+  var viewerLoad = null;
+  function loadViewer(){
+    if (!viewerLoad) viewerLoad = new Promise(function(resolve, reject){
+      var added = [];
+      function fetched(node){
+        added.push(node);
+        return new Promise(function(ok, no){ node.onload = ok; node.onerror = no; document.head.appendChild(node); });
+      }
+      function sheet(file){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = new URL(file, tag.src).href; return fetched(l); }
+      var s = document.createElement("script");
+      s.src = new URL("flow-viewer.min.js", tag.src).href;
+      // A failed fetch is not remembered: what was added goes, and the next flow tries again.
+      function fail(){
+        added.forEach(function(n){ if (n.parentNode) n.parentNode.removeChild(n); });
+        viewerLoad = null;
+        reject(new Error("the viewer did not load"));
+      }
+      Promise.all([sheet("flow-viewer-diagram.css"), sheet("flow-viewer.css"), fetched(s)]).then(function(){
+        // `BpmnJS` is the library's own global, the name its bundle sets on window; none of ours.
+        var Viewer = window.BpmnJS;
+        if (typeof Viewer === "function") resolve(Viewer); else fail();
+      }, fail);
+    });
+    return viewerLoad;
+  }
+  // The drawing's margin, and how far the plate reaches past the logo on each side, in pixels.
+  var FLOW_PAD = 8, PLATE_PAD = 4;
+  // Draws the figure's file with the viewer, in a fresh element beside the drawing it replaces,
+  // which stays until the new one is whole, so a theme change never leaves the box empty. False
+  // where it could not draw: the viewer did not load, it refused the file, or a warning names an
+  // element it left undrawn, since a picture missing a step would tell the visitor less than the
+  // source does. A draw a later one has overtaken counts as drawn and leaves the figure to it.
+  function drawFlow(fig){
+    var box = fig.rbBox, d = fig.rbDiagram, turn = fig.rbFlowTurn = (fig.rbFlowTurn || 0) + 1, host = null, viewer = null;
+    function gone(){
+      if (viewer) { try { viewer.destroy(); } catch (e) {} }
+      if (host && host.parentNode) host.parentNode.removeChild(host);
+    }
+    return loadViewer().then(function(Viewer){
+      if (turn !== fig.rbFlowTurn) return true;
+      // The colors are read where the box stands, as Mermaid's are, and taken by the renderer
+      // when it is made: a raised surface for a shape, a line for its edge and ink for a name.
+      var read = tokenReader(box.isConnected ? box : null);
+      function v(name){ return String(read(name) || "").trim() || DARK[name]; }
+      var font = String(read("font") || "").trim() || "ui-sans-serif, system-ui, sans-serif";
+      host = el("div", "rbchat-flow rbchat-flow-next");
+      box.classList.add("rbchat-diagram-flow");
+      box.appendChild(host);
+      viewer = new Viewer({
+        container: host,
+        // The renderer's and the drawing's keys are the library's own names, as its global is.
+        bpmnRenderer: { defaultFillColor: v("--raise"), defaultStrokeColor: v("--dim"), defaultLabelColor: v("--ink") },
+        textRenderer: { defaultStyle: { fontFamily: font, fontSize: 12, fontWeight: "normal", lineHeight: 1.25 }, externalStyle: { fontFamily: font, fontSize: 12, lineHeight: 1.25 } }
+      });
+      return viewer.importXML(d.xml).then(function(result){
+        if (turn !== fig.rbFlowTurn) { gone(); return true; }
+        var drawn = viewer.get("elementRegistry");
+        // A warning names an element by the file's id, or a drawing's shape by the element it
+        // draws: a warning of the file's reading carries it as `element`, one of the drawing's
+        // as `context.element`.
+        var missing = (result && result.warnings || []).some(function(w){
+          var e = w && (w.element || (w.context && w.context.element)), at = e && (e.bpmnElement || e);
+          return !!(at && at.id) && !drawn.get(at.id);
+        });
+        if (missing) { gone(); return false; }
+        dropFlow(fig);
+        host.classList.remove("rbchat-flow-next");
+        fig.rbFlow = { viewer: viewer, host: host, width: 0, plate: null, watch: null };
+        fitFlow(fig);
+        // Fitted again whenever the column's width changes: a panel resized, a phone turned, or
+        // a restored answer's box, which has no width until it stands in the log.
+        if (window.ResizeObserver) { fig.rbFlow.watch = new ResizeObserver(function(){ fitFlow(fig); }); fig.rbFlow.watch.observe(host); }
+        return true;
+      });
+    }).catch(function(){
+      gone();
+      return turn !== fig.rbFlowTurn;
+    });
+  }
+  // The flow drawn in the figure, given up: its viewer, its watch on the width and its element.
+  function dropFlow(fig){
+    var f = fig.rbFlow;
+    if (!f) return;
+    fig.rbFlow = null;
+    if (f.watch) f.watch.disconnect();
+    try { f.viewer.destroy(); } catch (e) {}
+    if (f.host.parentNode) f.host.parentNode.removeChild(f.host);
+  }
+  // The drawing fitted to the box's width, never past its own size, and the box given the
+  // drawing's height to scale with a band below it, where the library puts its logo, so nothing
+  // of the drawing lies under the logo and nothing of the logo over the drawing. The bounds are
+  // the drawing's own, in the file's units, so a fit reads the same however often it runs.
+  function fitFlow(fig){
+    var f = fig.rbFlow;
+    if (!f) return;
+    var host = f.host, w = host.clientWidth;
+    if (!w || w === f.width) return;
+    var canvas = f.viewer.get("canvas"), inner = canvas.viewbox().inner;
+    if (!inner || !inner.width || !inner.height) return;
+    f.width = w;
+    var logo = host.querySelector("a.bjs-powered-by"), band = FLOW_PAD;
+    if (logo) band += host.getBoundingClientRect().bottom - logo.getBoundingClientRect().top;
+    var k = Math.min(1, (w - 2 * FLOW_PAD) / inner.width), h = Math.ceil(inner.height * k + FLOW_PAD + band);
+    host.style.height = h + "px";
+    canvas.resized();
+    canvas.viewbox({ x: inner.x - (w / k - inner.width) / 2, y: inner.y - FLOW_PAD / k, width: w / k, height: h / k });
+    plateFlow(fig);
+    if (fig.rbDrawn) fig.rbDrawn();
+  }
+  // The library's logo is drawn in one dark gray whatever the page, which on a dark page is
+  // faint against the ground. So there, and only there, a plate in the light theme's ground lies
+  // behind it, a little larger than it: an element of ours before the logo and under it, which
+  // covers nothing of it and changes nothing of it, placed from the logo's own box, which the
+  // library anchors to the bottom right corner, so the plate stays under it at any width.
+  function plateFlow(fig){
+    var f = fig.rbFlow, logo = f.host.querySelector("a.bjs-powered-by");
+    if (f.plate && f.plate.parentNode) f.plate.parentNode.removeChild(f.plate);
+    f.plate = null;
+    if (!logo || document.documentElement.getAttribute("data-theme") === "light") return;
+    var hr = f.host.getBoundingClientRect(), lr = logo.getBoundingClientRect(), p = el("span", "rbchat-flow-plate");
+    p.setAttribute("aria-hidden", "true");
+    p.style.right = (hr.right - lr.right - PLATE_PAD) + "px";
+    p.style.bottom = (hr.bottom - lr.bottom - PLATE_PAD) + "px";
+    p.style.width = (lr.width + 2 * PLATE_PAD) + "px";
+    p.style.height = (lr.height + 2 * PLATE_PAD) + "px";
+    f.host.insertBefore(p, f.host.firstChild);
+    f.plate = p;
+  }
   // Each node becomes a link to where the cite line would send it. Mermaid's own click lines
   // are off under `strict`, and the host writes none; the widget links from `nodes`. A type is
   // no entity the model page holds, so the host names its schema's file as `url`, and an https
@@ -1238,9 +1375,16 @@
     // fig.rbBox, not a query, because while the dialog holds this figure the box is not
     // inside it: a theme change redraws into the box wherever it currently stands.
     var box = fig.rbBox, d = fig.rbDiagram, id = "rbchat-diagram-" + (++drawCount), cfg, source, key;
+    // A flow that carries its file is drawn by the viewer; where it cannot be, the box is
+    // emptied and the picture is drawn from its source below, and from its source again on every
+    // later drawing, since a file refused once is refused again and a picture does not change
+    // its kind under the visitor's eyes.
+    var flow = typeof d.xml === "string" && !fig.rbSourceOnly;
     // A moment later, still before the page paints: a restored answer's figure is made before
     // it stands in the log, and its colors and width are read where it stands.
-    Promise.resolve().then(function(){
+    (flow ? drawFlow(fig) : Promise.resolve(false)).then(function(drawn){
+      if (drawn) return null;
+      if (flow) { fig.rbSourceOnly = true; dropFlow(fig); box.textContent = ""; box.classList.remove("rbchat-diagram-flow"); }
       // The colors are read where the box stands: in the modal, the terminal's; on the page, the page's.
       cfg = mermaidConfig(tokenReader(box.isConnected ? box : null));
       // The width the picture is drawn for: an answer's is the log's, which the chat gives it,
