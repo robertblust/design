@@ -1370,3 +1370,20 @@ test("the German for a flow is the translator's, made from the reviewed English"
     assert.doesNotMatch(v, /PROVISIONAL/, `de ${k} is the translator's, made from the reviewed English`);
   }
 });
+
+test("the German for a flow is pinned as the translator and the owner made it", () => {
+  const de = strings("de");
+  assert.deepEqual({
+    steps: de.diagram.steps, flow: de.diagram.flow, readingSteps: de.diagram.reading.steps, save: de.diagram.save,
+    tryFlow: de.try.flow, tryFlowGets: de.try.flowGets, processGets: de.try.processGets, process: de.try.process,
+  }, {
+    steps: "Ablauf",
+    flow: "Befehle und Ereignisse",
+    readingSteps: "Lies das Diagramm von links nach rechts. Eine Raute markiert, wo sich der Pfad verzweigt oder wo er zusammenläuft, und ein gestrichelter Pfeil ist eine Nachricht.",
+    save: "Datei speichern",
+    tryFlow: "Zeig mir den Ablauf {name}",
+    tryFlowGets: "seine Schritte in ihren Lanes und wo sich der Pfad verzweigt",
+    processGets: "seine Phasen, samt Rücksprüngen",
+    process: "Zeig mir den Prozess {name}",
+  });
+});

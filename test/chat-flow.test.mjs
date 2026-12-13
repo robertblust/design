@@ -146,12 +146,12 @@ for (const [name, at] of [["the viewer opens a flow's file under the page's poli
 
 // A fresh tab on the chat's page, in the theme given, the panel opened, one question asked and
 // its answer finished.
-async function asked(events, { viewer = true, viewport, theme = "dark", hold = null } = {}) {
+async function asked(events, { viewer = true, viewport, theme = "dark", hold = null, touch = false } = {}) {
   state.events = [...events, ["done", { model: null, spent: 1, dayLeft: 1 }]];
   state.viewer = viewer;
   state.hold = hold;
   state.queue = null;
-  const page = await browser.newPage(viewport ? { viewport } : {});
+  const page = await browser.newPage({ ...(viewport ? { viewport } : {}), ...(touch ? { hasTouch: true } : {}) });
   const requests = [];
   page.on("request", (r) => requests.push(r.url()));
   await page.goto(base + "/widget");
@@ -833,5 +833,76 @@ test("a store that stays full leaves the conversation its files, kept once there
   const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat")));
   assert.equal(kept.turns.length, 4);
   assert.equal(kept.turns[1].diagrams[0].xml, PICTURES["steps-file"].xml, "the file was not given up for a write that failed");
+  await page.close();
+});
+
+// ─── A drag is no click, and the dialog takes touch ────────────────────────────────────────
+
+test("in the column a drag that ends where it began opens nothing", async () => {
+  const d = PICTURES["steps-file"];
+  const pool = d.elements[0].element;
+  const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  // Down and up in the pool's own band, at its left edge, where no lane or step lies over it.
+  const band = await page.$eval(`.rbchat-diagram .djs-element[data-element-id="${pool}"]`, (g) => {
+    g.scrollIntoView({ block: "center" });
+    const r = g.querySelector(".djs-visual rect").getBoundingClientRect();
+    return { x: r.left + 6, top: r.top + 20, bottom: r.top + Math.min(r.height - 10, 100) };
+  });
+  assert.equal(await page.evaluate(([x, y]) => { const a = document.elementFromPoint(x, y)?.closest("a"); return a && a.getAttribute("href"); }, [band.x, band.top]), `/model/?stage=expanded#${d.elements[0].id}`, "the press lands on the pool's link");
+  await page.mouse.move(band.x, band.top);
+  await page.mouse.down();
+  await page.mouse.move(band.x, band.bottom, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  assert.equal(await page.$$eval("iframe.rbchat-graph-frame", (els) => els.length), 0, "a drag opens no graph");
+  // A still press on the same link still follows it.
+  await page.mouse.click(band.x, band.top);
+  await page.waitForSelector("iframe.rbchat-graph-frame");
+  await page.close();
+});
+
+// A finger's drag and a two-finger pinch, as a touch screen sends them.
+async function touchDrag(cdp, from, to) {
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from.x, y: from.y }] });
+  for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: from.x + (to.x - from.x) * i / 8, y: from.y + (to.y - from.y) * i / 8 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+async function touchPinch(cdp, c) {
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c.x - 20, y: c.y, id: 1 }, { x: c.x + 20, y: c.y, id: 2 }] });
+  for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: c.x - 20 - i * 10, y: c.y, id: 1 }, { x: c.x + 20 + i * 10, y: c.y, id: 2 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+test("expanded on a touch screen, a flow pans with a finger and zooms with a pinch, and the column holds still", async () => {
+  const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 390, height: 844 }, touch: true });
+  await flown(page);
+  const cdp = await page.context().newCDPSession(page);
+  // In the column a finger's drag leaves the drawing as it was.
+  const col = await page.$eval(".rbchat-diagram .rbchat-flow", (f) => { f.scrollIntoView({ block: "center" }); const r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const still = await viewOf(page, ".rbchat-diagram");
+  await touchDrag(cdp, col, { x: col.x - 80, y: col.y });
+  await page.waitForTimeout(200);
+  assert.equal(await viewOf(page, ".rbchat-assistant .rbchat-diagram"), still, "a drag leaves the column's drawing as it was");
+  // On a touch screen Expand is tapped.
+  await page.tap(".rbchat-diagram .rbchat-diagram-full");
+  await page.waitForSelector(`${DIALOG} .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by`);
+  const c = await page.$eval(`${DIALOG} .rbchat-diagram-box`, (b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const fit = await viewOf(page, DIALOG);
+  await touchDrag(cdp, c, { x: c.x - 100, y: c.y - 60 });
+  await page.waitForFunction(([root, was]) => document.querySelector(`${root} .djs-container svg .viewport`).getAttribute("transform") !== was, [DIALOG, fit]);
+  const dragged = await viewOf(page, DIALOG);
+  assert.ok(Math.abs(scaleOf(dragged) - scaleOf(fit)) < 1e-6, `a finger moves it at the same scale: ${fit} → ${dragged}`);
+  await touchPinch(cdp, c);
+  await page.waitForFunction(([root, was]) => document.querySelector(`${root} .djs-container svg .viewport`).getAttribute("transform") !== was, [DIALOG, dragged]);
+  assert.ok(scaleOf(await viewOf(page, DIALOG)) > scaleOf(dragged), "a pinch out enlarges it");
+  assert.equal(await viewOf(page, ".rbchat-assistant .rbchat-diagram"), still, "and the column's drawing is still as it was");
+  assert.equal(await page.$$eval("iframe.rbchat-graph-frame", (els) => els.length), 0, "no gesture opened the graph");
+  // Last, since there a pinch is the browser's to zoom the page with: the column's drawing holds.
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("dialog.rbmodal[open]"));
+  await touchPinch(cdp, col);
+  await page.waitForTimeout(200);
+  assert.equal(await viewOf(page, ".rbchat-assistant .rbchat-diagram"), still, "a pinch leaves the column's drawing as it was");
   await page.close();
 });

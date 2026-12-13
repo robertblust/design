@@ -268,6 +268,9 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
 /* In the dialog the flow fills the sheet, which its own viewer zooms and pans. */
 .rbchat-flow-box{position:relative; overflow:hidden}
 .rbchat-flow-box .rbchat-flow{height:100%}
+/* There the fingers move and zoom the drawing, so the browser's own touch scrolling and zoom are
+   off over its canvas, and only there: in the column a finger still scrolls the conversation. */
+.rbchat-flow-box .djs-container{touch-action:none}
 /* Saving the file stands under the picture, a link as quiet as the reading line until it is
    pointed at. */
 .rbchat-diagram-file{margin:.35rem .1rem 0; font-size:.8rem; line-height:1.4}

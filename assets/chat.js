@@ -1392,6 +1392,7 @@
       if (turn !== fig.rbFlowTurn) return true;
       host = el("div", "rbchat-flow rbchat-flow-next");
       box.classList.add("rbchat-diagram-flow");
+      stillClicks(fig);
       box.appendChild(host);
       viewer = flowViewer(Viewer, host, box.isConnected ? box : null, true);
       return viewer.importXML(d.xml).then(function(result){
@@ -1415,6 +1416,23 @@
       gone();
       return turn !== fig.rbFlowTurn;
     });
+  }
+  // In the column a press that moved before it was let go is no click: the pool and its lanes
+  // are links over most of the drawing, and a drag that ends where it began would otherwise
+  // open the graph, or Expand where the answer has several pictures. Once per box, and only
+  // while the box holds a flow the viewer drew.
+  function stillClicks(fig){
+    var box = fig.rbBox;
+    if (box.rbStill) return;
+    box.rbStill = true;
+    var press = null;
+    box.addEventListener("pointerdown", function(ev){ press = { x: ev.clientX, y: ev.clientY }; });
+    box.addEventListener("click", function(ev){
+      var at = press;
+      press = null;
+      if (!fig.rbFlow || !at || Math.hypot(ev.clientX - at.x, ev.clientY - at.y) <= MOVED) return;
+      ev.preventDefault(); ev.stopPropagation();
+    }, true);
   }
   // A flow drawn, given up: its viewer, its watch on the size and its element.
   function dropDrawing(f){
@@ -1474,12 +1492,54 @@
   // Expanded, a flow is looked at rather than read in passing, so the dialog holds a viewer of
   // its own, with the library's zoom and pan: Ctrl or ⌘ with the wheel and a trackpad's pinch
   // zoom, a drag or the plain wheel moves it, as the widget's own zoom does for any other
-  // picture, whose controls a flow does not show. The column's drawing stays where it is,
-  // untouched, and the dialog's is given up when it closes. `large` is the one the dialog holds.
+  // picture, whose controls a flow does not show. The library answers the mouse and the wheel
+  // alone, so a touch screen's fingers are taken here, on the dialog's box only. The column's
+  // drawing stays where it is, untouched, and the dialog's is given up when it closes. `large`
+  // is the one the dialog holds.
   var large = null;
   function largeBox(fig){
     large = { fig: fig, box: el("div", "rbchat-diagram-box rbchat-flow-box"), viewer: null, host: null, plate: null, watch: null, turn: 0, fit: null };
+    largeTouch(large.box);
     return large.box;
+  }
+  // On a touch screen one finger dragging moves the drawing and two fingers pinching zoom it
+  // about the point between them, through the viewer's own canvas, within the bounds the
+  // library's wheel keeps to. A tap still follows a link, since nothing is taken before a finger
+  // moves; the mouse and the wheel stay the library's.
+  var TOUCH_ZOOM = { min: 0.2, max: 4 };
+  function largeTouch(box){
+    var fingers = {}, pinch = null;
+    function at(ev){ var r = box.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+    function two(){
+      var ids = Object.keys(fingers), a = fingers[ids[0]], b = fingers[ids[1]];
+      return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
+    box.addEventListener("pointerdown", function(ev){
+      if (ev.pointerType !== "touch" || !large || large.box !== box || !large.viewer) return;
+      fingers[ev.pointerId] = at(ev);
+      try { box.setPointerCapture(ev.pointerId); } catch (e) {}
+      pinch = Object.keys(fingers).length === 2 ? two() : null;
+    });
+    box.addEventListener("pointermove", function(ev){
+      var was = fingers[ev.pointerId];
+      if (!was || !large || large.box !== box || !large.viewer) return;
+      var now = at(ev), canvas = large.viewer.get("canvas"), n = Object.keys(fingers).length;
+      fingers[ev.pointerId] = now;
+      if (n === 1) canvas.scroll({ dx: now.x - was.x, dy: now.y - was.y });
+      else if (n === 2 && pinch) {
+        var p = two(), k = Math.max(TOUCH_ZOOM.min, Math.min(TOUCH_ZOOM.max, canvas.zoom() * p.d / pinch.d));
+        canvas.scroll({ dx: p.x - pinch.x, dy: p.y - pinch.y });
+        canvas.zoom(k, { x: p.x, y: p.y });
+        pinch = p;
+      }
+    });
+    function up(ev){
+      if (!fingers[ev.pointerId]) return;
+      delete fingers[ev.pointerId];
+      pinch = Object.keys(fingers).length === 2 ? two() : null;
+    }
+    box.addEventListener("pointerup", up);
+    box.addEventListener("pointercancel", up);
   }
   // Drawn when the dialog opens, once the viewer has arrived where Expand came first, and again
   // from the file when the theme changes, then at the view the visitor had left it at and with
