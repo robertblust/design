@@ -268,11 +268,13 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
    in a flow they take the cursor of what lies under them: a link's pointer, and elsewhere the
    canvas's own default arrow, set on its svg, which its labels inherit too rather than showing
    the text cursor over words no one selects; zoom-in where the answer's pictures are fitted and
-   a click opens one. In the dialog too, the drag that pans shows the arrow. Each rule outweighs
+   a click opens one. In the dialog too, the drag that pans shows the arrow, over a link as well,
+   since a drag follows none; the library marks that drag on the page's body. Each rule outweighs
    the library's by one class. */
 .rbchat-flow .djs-element .djs-hit-all,.rbchat-flow .djs-element .djs-hit-stroke,.rbchat-flow .djs-element .djs-hit-click-stroke,.rbchat-flow .djs-element .djs-hit-no-move{cursor:inherit}
 .rbchat-flow svg{cursor:default}
 .rbchat-diagram-fit .rbchat-flow svg{cursor:zoom-in}
+.djs-cursor-grab .rbchat-flow-box .rbchat-flow svg a{cursor:default}
 /* The flow's pool and a seat's lane link over their name alone (chat.js `namedOnly`): the
    library's hit over the whole box takes no pointer, so a press there reaches the canvas beneath,
    which is no link, and the strip of ours over the name takes it. */
@@ -310,12 +312,13 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
 @media (prefers-reduced-motion:reduce){.rbchat-modal-zoom button[data-tip]::after{transition:none}}
 /* The box takes whatever the head leaves, inset as the model page's stage is. In the modal it is
    a viewport the picture is moved in by chat.js's zoom, not a box that scrolls: the browser's
-   own scrolling and pinching would fight the gestures. */
+   own scrolling and pinching would fight the gestures. A hand stands only over a link, in every
+   picture: the box shows the arrow on its ground, and while a drag pans it, which follows no
+   link, over the links too. */
 .rbmodal-body > .rbchat-diagram-box{flex:1 1 auto; min-height:0; margin:1rem 1.2rem 1.2rem}
-.rbmodal-body .rbchat-diagram-box.rbchat-zoom{overflow:hidden; touch-action:none; cursor:grab;
+.rbmodal-body .rbchat-diagram-box.rbchat-zoom{overflow:hidden; touch-action:none; cursor:default;
   user-select:none; -webkit-user-select:none}
-.rbmodal-body .rbchat-diagram-box.rbchat-panning{cursor:grabbing}
-.rbmodal-body .rbchat-diagram-box.rbchat-panning a{cursor:grabbing}
+.rbmodal-body .rbchat-diagram-box.rbchat-panning a{cursor:default}
 @media (max-width: 860px){ .rbmodal-body > .rbchat-diagram-box{margin:.5rem} }
 /* The intro: the lockup as /cli/ prints its banner, a hello, the notice as a comment, and the menus. */
 .rbchat-intro{display:flex;flex-direction:column}

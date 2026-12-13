@@ -994,3 +994,38 @@ test("a hand stands only over a link of a flow, in the column and in the dialog"
   assert.notEqual(await viewOf(big, DIALOG), before, "and still pans");
   await big.close();
 });
+
+test("a Mermaid picture shows a hand only over a link, in the column and in the dialog", async () => {
+  const p = PICTURES.process, n = p.nodes[0];
+  const { page } = await asked([["diagram", p], ["text", { text: "Delivery runs in three phases." }]], { viewport: { width: 1280, height: 900 } });
+  await page.waitForSelector(".rbchat-diagram-box svg a");
+  // The cursor at a node's centre and at the picture's own ground, its svg's corner.
+  const read = (root) => page.$eval(root, (box, title) => {
+    const svg = box.querySelector("svg"), a = svg.querySelector(`a[aria-label="${title}"]`);
+    a.scrollIntoView({ block: "center" });
+    const at = (x, y) => { const e = document.elementFromPoint(x, y); return e ? getComputedStyle(e).cursor : null; };
+    const r = a.getBoundingClientRect(), s = svg.getBoundingClientRect();
+    return { node: at(r.left + r.width / 2, r.top + r.height / 2), ground: at(s.left + 2, s.top + 2) };
+  }, n.title);
+  const column = await read(".rbchat-assistant .rbchat-diagram-box");
+  assert.equal(column.node, "pointer", "a node is a link");
+  assert.ok(!["pointer", "grab", "grabbing"].includes(column.ground), `no hand on the column's ground: ${column.ground}`);
+  await page.click(".rbchat-diagram .rbchat-diagram-full");
+  await page.waitForSelector("dialog.rbmodal[open] .rbchat-diagram-box.rbchat-zoom svg a");
+  assert.deepEqual(await read("dialog.rbmodal[open] .rbchat-diagram-box"), { node: "pointer", ground: "default" }, "in the dialog");
+  // While a drag pans it, the arrow stays, and the picture moves.
+  const c = await page.$eval("dialog.rbmodal[open] .rbchat-diagram-box", (b) => { const r = b.getBoundingClientRect(); return { x: r.left + 6, y: r.top + 6 }; });
+  const before = await page.$eval("dialog.rbmodal[open] .rbchat-diagram-box svg", (svg) => svg.style.transform);
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.down();
+  await page.mouse.move(c.x + 60, c.y + 40, { steps: 6 });
+  const during = await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [c.x + 60, c.y + 40]);
+  await page.mouse.up();
+  assert.equal(during, "default", "a drag shows the arrow");
+  assert.notEqual(await page.$eval("dialog.rbmodal[open] .rbchat-diagram-box svg", (svg) => svg.style.transform), before, "and still pans");
+  // The zoom keys still work.
+  const panned = await page.$eval("dialog.rbmodal[open] .rbchat-diagram-box svg", (svg) => svg.style.transform);
+  await page.keyboard.press("+");
+  assert.notEqual(await page.$eval("dialog.rbmodal[open] .rbchat-diagram-box svg", (svg) => svg.style.transform), panned, "+ zooms");
+  await page.close();
+});
