@@ -841,14 +841,29 @@
       // A panel left open with nothing asked yet, fresh or just reset, is kept too, so the next
       // page shows it open; only an empty conversation behind a closed panel leaves nothing.
       if (!messages.length && !(panel && !panel.hidden)) { sessionStorage.removeItem(STORE_KEY); return; }
-      // A full store costs the oldest flows their files, one at a time, before it costs the
-      // conversation; only where no file is left to give up is the conversation not kept.
+      // A full store first gives up the drawings kept among the pictures, oldest first, since the
+      // next page draws each again from its source; then the oldest flows' files, one at a time,
+      // which nothing can fetch again; and only where neither is left is the conversation not
+      // kept. The files are given up on a copy of the turns, taken into the conversation only once
+      // a write succeeds, so a store that stays full whatever is given up leaves the turns in
+      // memory as the page shows them, and a later write, once there is room, keeps their files.
+      var slim = turns;
       for (;;) {
         try {
-          sessionStorage.setItem(STORE_KEY, JSON.stringify({ open: !!(panel && !panel.hidden), turns: turns, at: reading || (panel && !panel.hidden ? place(log) : null), next: qBox ? qPicked : null, pick: introPick }));
+          sessionStorage.setItem(STORE_KEY, JSON.stringify({ open: !!(panel && !panel.hidden), turns: slim, at: reading || (panel && !panel.hidden ? place(log) : null), next: qBox ? qPicked : null, pick: introPick }));
+          if (slim !== turns) slim.forEach(function(t, i){ if (t !== turns[i]) turns[i].diagrams = t.diagrams; });
           return;
         } catch (e) {
-          if (!storageFull(e) || !giveUpFile(turns)) throw e;
+          if (!storageFull(e)) throw e;
+          if (dropKeptPicture()) continue;
+          if (slim === turns) slim = turns.map(function(t){
+            if (!t || !Array.isArray(t.diagrams)) return t;
+            var c = {};
+            Object.keys(t).forEach(function(k){ c[k] = t[k]; });
+            c.diagrams = t.diagrams.slice();
+            return c;
+          });
+          if (!giveUpFile(slim)) throw e;
         }
       }
     } catch (e) {}
@@ -1582,6 +1597,16 @@
   function keptPictures(){
     try { var v = JSON.parse(sessionStorage.getItem(PICTURES_KEY) || "[]"); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
+  }
+  // The oldest drawing kept among the pictures given up, for a full store: true where there was
+  // one. The picture it was is drawn again from its source on the next page that shows it.
+  function dropKeptPicture(){
+    var list = keptPictures();
+    if (!list.length) return false;
+    list.shift();
+    try { if (list.length) sessionStorage.setItem(PICTURES_KEY, JSON.stringify(list)); else sessionStorage.removeItem(PICTURES_KEY); }
+    catch (e) { try { sessionStorage.removeItem(PICTURES_KEY); } catch (e2) {} }
+    return true;
   }
   function keepPicture(key, id, html){
     var list = keptPictures().filter(function(p){ return p && p.key !== key; });

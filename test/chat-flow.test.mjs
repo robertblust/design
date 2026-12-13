@@ -705,6 +705,29 @@ async function talked(answers, { init, viewport = { width: 1280, height: 900 } }
   }
   return page;
 }
+// A store that refuses a write, as a browser's does when it is full, once the store's whole size,
+// keys and values, would pass `window.rbLimit`, which a test may move while the page runs. The
+// first limit is passed into the page as data, where Infinity does not survive, so "no limit" is
+// a number no store reaches.
+const refuseAbove = (limit) => {
+  window.rbLimit = limit;
+  const set = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (this === window.sessionStorage) {
+      let size = String(key).length + String(value).length;
+      for (let i = 0; i < this.length; i++) { const k = this.key(i); if (k !== key) size += k.length + this.getItem(k).length; }
+      if (size > window.rbLimit) throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    }
+    return set.call(this, key, value);
+  };
+};
+const storeSize = (page, key) => page.evaluate((key) => { const v = sessionStorage.getItem(key); return v === null ? 0 : key.length + v.length; }, key);
+// The next question of a conversation asked, and its answer finished.
+async function askNext(page, n) {
+  await page.fill(".rbchat-form textarea", `question ${n}`);
+  await page.press(".rbchat-form textarea", "Enter");
+  await page.waitForFunction((n) => document.querySelectorAll(".rbchat-assistant[aria-live]").length === n, n);
+}
 // Every flow drawn by the viewer, in the order of the answers, fitted and whole.
 const flowsDrawn = (page, n) => page.waitForFunction((n) => {
   const f = [...document.querySelectorAll(".rbchat-assistant .rbchat-flow:not(.rbchat-flow-next)")];
@@ -722,6 +745,12 @@ test("a flow comes back after a reload, drawn from its file", async () => {
   assert.equal((await linkOf(page, ".rbchat-diagram", step.element)).href, `/model/?stage=expanded#${step.id}`, "its elements link again");
   assert.equal(await page.$$eval(".rbchat-diagram-save", (els) => els.length), 1, "its file can be saved again");
   assertFitted(await placed(page), "after the reload");
+  // Expanded, it opens in the dialog's own viewer, as before the reload.
+  await expanded(page);
+  assert.equal(await page.$$eval(`${DIALOG} .rbchat-flow-box .djs-container`, (els) => els.length), 1, "the dialog's own viewer");
+  assert.equal(await page.$$eval("dialog.rbmodal[open] .rbchat-modal-zoom", (els) => els.filter((e) => e.offsetParent !== null).length), 0, "and no widget zoom");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("dialog.rbmodal[open]"));
   // Behind a closed panel it is drawn into a log with no width, and fitted once the panel opens.
   await page.click(".rbchat-close");
   await page.reload();
@@ -749,19 +778,8 @@ test("a full store costs the oldest flows their files and keeps the conversation
   // does not. A flow's event is what its turn keeps.
   const one = JSON.stringify(PICTURES["steps-file"]).length;
   const limit = Math.round(2.5 * one) + 20000;
-  const refuse = (limit) => {
-    const set = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (this === window.sessionStorage) {
-        let size = String(key).length + String(value).length;
-        for (let i = 0; i < this.length; i++) { const k = this.key(i); if (k !== key) size += k.length + this.getItem(k).length; }
-        if (size > limit) throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
-      }
-      return set.call(this, key, value);
-    };
-  };
   const answer = (n) => [["diagram", { ...PICTURES["steps-file"], title: `Flow ${n}` }], ["text", { text: `Flow ${n}.` }]];
-  const page = await talked([answer(1), answer(2), answer(3)], { init: [refuse, limit] });
+  const page = await talked([answer(1), answer(2), answer(3)], { init: [refuseAbove, limit] });
   await flowsDrawn(page, 3);
   const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat")));
   assert.ok(kept, "the conversation is kept");
@@ -779,5 +797,41 @@ test("a full store costs the oldest flows their files and keeps the conversation
   const kinds = await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => figs.map((f) => (f.querySelector(".rbchat-flow") ? "file" : f.querySelector("svg[aria-roledescription]") ? "source" : "none")));
   assert.deepEqual(kinds, ["source", "file", "file"]);
   assert.equal(await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => !!figs[0].querySelector(".rbchat-diagram-save")), false, "the oldest offers no file");
+  await page.close();
+});
+
+test("a full store gives up a kept drawing before a flow's file", async () => {
+  const flow = (n) => [["diagram", { ...PICTURES["steps-file"], title: `Flow ${n}` }], ["text", { text: `Flow ${n}.` }]];
+  const page = await talked([[["diagram", PICTURES.schema], ["text", { text: "The meta-model." }]], flow(2), flow(3)].slice(0, 1), { init: [refuseAbove, 1e12] });
+  await page.waitForSelector(".rbchat-diagram-box svg[aria-roledescription]");
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("chat-pictures") || "[]").length === 1);
+  // Room for the conversation with two flows' files, and for half the drawing beside them.
+  const pictures = await storeSize(page, "chat-pictures"), chat = await storeSize(page, "chat"), one = JSON.stringify(PICTURES["steps-file"]).length;
+  assert.ok(pictures > 12000, `the drawing is big enough for the test to tell: ${pictures}`);
+  await page.evaluate((limit) => { window.rbLimit = limit; }, chat + 2 * (one + 3000) + Math.floor(pictures / 2));
+  state.queue = [flow(2), flow(3)].map((events) => [...events, ["done", { model: null, spent: 1, dayLeft: 1 }]]);
+  await askNext(page, 2);
+  await askNext(page, 3);
+  await flowsDrawn(page, 2);
+  const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat")));
+  assert.equal(kept.turns.length, 6, "the conversation is kept");
+  assert.deepEqual(kept.turns.filter((t) => t.role === "assistant").slice(1).map((t) => typeof t.diagrams[0].xml === "string"), [true, true], "both flows keep their files");
+  assert.equal(await storeSize(page, "chat-pictures"), 0, "the drawing gave way");
+  await page.close();
+});
+
+test("a store that stays full leaves the conversation its files, kept once there is room", async () => {
+  // Too small for the conversation even with every file given up.
+  const page = await talked([[["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]]], { init: [refuseAbove, 3000] });
+  await flowsDrawn(page, 1);
+  const before = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat") || "null"));
+  assert.ok(!before || !before.turns.some((t) => t.role === "assistant"), "the answer could not be kept");
+  // Room again: the next answer keeps the whole conversation, the flow's file with it.
+  await page.evaluate(() => { window.rbLimit = Infinity; });
+  state.queue = [[["text", { text: "Something else." }], ["done", { model: null, spent: 1, dayLeft: 1 }]]];
+  await askNext(page, 2);
+  const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat")));
+  assert.equal(kept.turns.length, 4);
+  assert.equal(kept.turns[1].diagrams[0].xml, PICTURES["steps-file"].xml, "the file was not given up for a write that failed");
   await page.close();
 });
