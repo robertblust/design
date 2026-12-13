@@ -720,7 +720,7 @@ test("the caption names the shape in the page's language, then what it was drawn
   assert.equal(diagramCaption({ shape: "reading", title: null }, "de"), "");
   assert.equal(diagramCaption({ shape: "schema", title: null }, "en"), "Meta-model");
   assert.equal(diagramCaption({ shape: "schema", title: "phase" }, "de"), "Meta-Modell · phase");
-  for (const lang of ["en", "de"]) assert.deepEqual(Object.keys(strings(lang).diagram).sort(), ["aggregate", "concepts", "context", "expand", "failed", "fit", "fitTip", "flow", "holds", "lifecycle", "neighborhood", "organization", "process", "reading", "requirements", "save", "scenario", "schema", "shut", "system", "usecase", "zoomIn", "zoomOut"]);
+  for (const lang of ["en", "de"]) assert.deepEqual(Object.keys(strings(lang).diagram).sort(), ["aggregate", "concepts", "context", "expand", "failed", "fit", "fitTip", "flow", "holds", "lifecycle", "neighborhood", "organization", "process", "reading", "requirements", "save", "scenario", "schema", "shut", "steps", "system", "usecase", "zoomIn", "zoomOut"]);
 });
 
 test("the two pictures of a bounded context are captioned, and each has a reading line, in both languages", () => {
@@ -733,9 +733,8 @@ test("the two pictures of a bounded context are captioned, and each has a readin
 });
 
 test("a context's flow and lifecycle are captioned, and each has a reading line, in both languages", () => {
-  assert.equal(diagramCaption({ shape: "flow", title: "Quote" }, "en"), "Flow · Quote");
+  assert.equal(diagramCaption({ shape: "flow", title: "Quote" }, "en"), "Commands and events · Quote");
   assert.equal(diagramCaption({ shape: "lifecycle", title: "Quote" }, "en"), "Lifecycle · Quote");
-  assert.equal(diagramCaption({ shape: "flow", title: "Quote" }, "de"), "Ablauf · Quote");
   assert.equal(diagramCaption({ shape: "lifecycle", title: "Quote" }, "de"), "Lebenszyklus · Quote");
   for (const lang of ["en", "de"]) for (const shape of ["flow", "lifecycle"]) assert.ok(strings(lang).diagram.reading[shape].length > 20, `${lang} ${shape}`);
   assert.match(strings("en").diagram.reading.flow, /commands/);
@@ -1003,7 +1002,7 @@ test("the Try rows are the meta-model, a process the model holds, and a list it 
   const facts = { processes: ["Answering"], counts: { seat: 4, kpi: 5, product: 1 } };
   assert.deepEqual(tryRows(facts, "en", () => 0), [
     ["Show me the meta-model", "a diagram of the types and how they refer to each other"],
-    ["Walk me through the Answering process", "its steps as a flow, the loops back included"],
+    ["Walk me through the Answering process", "its phases, the loops back included"],
     ["List the KPIs as a table", "one row each, every name a link into the model"]
   ]);
   assert.deepEqual(tryRows(facts, "de", () => 0).map((r) => r[0]),
@@ -1067,7 +1066,7 @@ test("the Try rows word each pick with what comes back, the meta-model first", (
   const tries = [{ key: "process", name: "Answering" }, { key: "organization" }, { key: "landscape", name: "Chat server" }, { key: "usecase", name: "Ask the company a question" }, { key: "requirements", name: "CompanyGraph Core" }, { key: "list", name: "kpi" }];
   assert.deepEqual(tryRows({ tries }, "en"), [
     ["Show me the meta-model", "a diagram of the types and how they refer to each other"],
-    ["Walk me through the Answering process", "its steps as a flow, the loops back included"],
+    ["Walk me through the Answering process", "its phases, the loops back included"],
     ["Show me the organization", "its units as a chart, with who leads each and who sits in it"],
     ["Show me the landscape of Chat server", "what it runs on, what it connects to and the data it keeps"],
     ["Show me the use case Ask the company a question", "who it serves, what it includes and what it asks of the product"],
@@ -1116,7 +1115,7 @@ test("every new sentence exists in both languages", () => {
     assert.equal(s.helloHost.length, 2);
     for (const k of ["send", "last", "pick", "help"]) assert.ok(s.keys[k], `${lang}.keys.${k}`);
     assert.equal(s.help.length, 9);
-    for (const k of ["metaModel", "metaModelGets", "process", "processGets", "list", "listGets"]) assert.ok(s.try[k], `${lang}.try.${k}`);
+    for (const k of ["metaModel", "metaModelGets", "process", "processGets", "flow", "flowGets", "list", "listGets"]) assert.ok(s.try[k], `${lang}.try.${k}`);
     for (const t of ["kpi", "seat", "product", "decision", "value"]) assert.ok(s.try.lists[t], `${lang}.try.lists.${t}`);
   }
 });
@@ -1126,7 +1125,7 @@ test("the one read of the model file also keeps its process names and how many o
   assert.match(fn, /qFacts = \{ processes: entities\.filter\(function\(e\)\{ return e && e\.type === "process" && typeof e\.name === "string" && e\.name\.length > 0; \}\)\.map\(function\(e\)\{ return e\.name; \}\), counts: counts, names: names, versions: versionsOf\(j\) \};/, "the process names are not kept");
   assert.match(fn, /if \(NAMED_TYPES\.indexOf\(e\.type\) >= 0 && e\.name\.length <= NAME_LIMIT\) \(names\[e\.type\] = names\[e\.type\] \|\| \[\]\)\.push\(e\.name\);/, "the names a row asks about are not kept");
   assert.match(fn, /if \(e\.type === "question-kind" && e\.fields && e\.fields\.rank != null && String\(e\.fields\.rank\)\.trim\(\) !== "" && isFinite\(Number\(e\.fields\.rank\)\)\) ranks\[e\.name\] = Number\(e\.fields\.rank\);/, "a kind's rank is not read from the model");
-  assert.match(src, /var NAMED_TYPES = \["use-case", "product"\], NAME_LIMIT = 120;/, "the types a row names are not the two the rows word by name alone");
+  assert.match(src, /var NAMED_TYPES = \["use-case", "product", "flow"\], NAME_LIMIT = 120;/, "the types a row names are not the three the rows word by name alone");
   assert.match(fn, /names\.system = connected\(entities, j && j\.edges\);/, "the systems a landscape row names are not the connected ones");
   assert.match(fn, /if \(e && typeof e\.type === "string"\) counts\[e\.type\] = \(counts\[e\.type\] \|\| 0\) \+ 1;/, "the counts per type are not kept");
   assert.match(src, /function facts\(cb\)\{ questions\(function\(\)\{ cb\(qFacts\); \}\); \}/, "facts() does not share the one fetch");
@@ -1340,4 +1339,34 @@ test("only a full store counts as full", () => {
   assert.equal(storageFull({ name: "NS_ERROR_DOM_QUOTA_REACHED" }), true);
   assert.equal(storageFull({ name: "SecurityError" }), false);
   assert.equal(storageFull(null), false);
+});
+
+test("a flow is captioned Flow and read left to right, and the software pack's picture is commands and events", () => {
+  assert.equal(diagramCaption({ shape: "steps", title: "Build a change" }, "en"), "Flow · Build a change");
+  assert.equal(diagramCaption({ shape: "flow", title: "Quote" }, "en"), "Commands and events · Quote");
+  assert.equal(strings("en").diagram.reading.steps, "Read it left to right. A diamond is where the path splits or comes together, and a dashed line is a message.");
+  assert.equal(strings("en").diagram.reading.flow, "Solid arrows are commands sent to the aggregate, dashed arrows the events it emits; a box names the condition of each branch.", "the software pack's reading line keeps its words");
+  assert.equal(strings("en").diagram.save, "Save the file");
+});
+
+test("a row asks for a flow by name where the model holds one, and the process row promises its phases", () => {
+  const t = strings("en").try;
+  assert.equal(t.flow, "Show me the flow {name}");
+  assert.equal(t.flowGets, "its steps in their lanes, and where the path splits");
+  assert.equal(t.processGets, "its phases, the loops back included");
+  assert.deepEqual(tryRows({ names: { flow: ["Build a change"] } }, "en", () => 0), [
+    ["Show me the meta-model", "a diagram of the types and how they refer to each other"],
+    ["Show me the flow Build a change", "its steps in their lanes, and where the path splits"]
+  ]);
+  assert.deepEqual(tryPick({ names: { flow: ["Build a change"] } }, () => 0), [{ key: "flow", name: "Build a change" }]);
+  assert.ok(!tryRows({ processes: ["Answering"], counts: { kpi: 3 } }, "en", () => 0).some((r) => /flow/i.test(r[0])), "no flow row where the model holds none");
+});
+
+test("the German for a flow is the translator's, made from the reviewed English", () => {
+  const de = strings("de");
+  const made = { "diagram.steps": de.diagram.steps, "diagram.flow": de.diagram.flow, "diagram.reading.steps": de.diagram.reading.steps, "diagram.save": de.diagram.save, "try.flow": de.try.flow, "try.flowGets": de.try.flowGets, "try.processGets": de.try.processGets };
+  for (const [k, v] of Object.entries(made)) {
+    assert.equal(typeof v, "string", `de ${k} stands`);
+    assert.doesNotMatch(v, /PROVISIONAL/, `de ${k} is the translator's, made from the reviewed English`);
+  }
 });
