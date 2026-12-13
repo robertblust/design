@@ -263,18 +263,20 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
    draws, which has no name span to scope it to. The rules stop at the drawing's svg, so the
    logo's link, which holds an svg and stands in none, is not one they reach. */
 .rbchat-flow svg a{cursor:pointer}
-/* The cursor says what a click does. The library gives its hit areas the editor's four-way move
-   cursor, for dragging a shape, which nothing here does, so in a flow they take the cursor of
-   what lies under them: a link's pointer, and elsewhere the canvas's own, set on its svg, which
-   its labels inherit too rather than showing the text cursor over words no one selects. In the
-   column that is the default arrow, or zoom-in where the answer's pictures are fitted and a click
-   opens one; in the dialog it is grab, and grabbing while the library pans the drawing, which it
-   marks on the page's body. Each rule outweighs the library's by one class. */
+/* The cursor says what a click does, and a hand stands only over a link. The library gives its
+   hit areas the editor's four-way move cursor, for dragging a shape, which nothing here does, so
+   in a flow they take the cursor of what lies under them: a link's pointer, and elsewhere the
+   canvas's own default arrow, set on its svg, which its labels inherit too rather than showing
+   the text cursor over words no one selects; zoom-in where the answer's pictures are fitted and
+   a click opens one. In the dialog too, the drag that pans shows the arrow. Each rule outweighs
+   the library's by one class. */
 .rbchat-flow .djs-element .djs-hit-all,.rbchat-flow .djs-element .djs-hit-stroke,.rbchat-flow .djs-element .djs-hit-click-stroke,.rbchat-flow .djs-element .djs-hit-no-move{cursor:inherit}
 .rbchat-flow svg{cursor:default}
 .rbchat-diagram-fit .rbchat-flow svg{cursor:zoom-in}
-.rbchat-flow-box .rbchat-flow svg{cursor:grab}
-.djs-cursor-grab .rbchat-flow-box .rbchat-flow svg,.djs-cursor-grab .rbchat-flow-box .rbchat-flow svg a{cursor:grabbing}
+/* The flow's pool and a seat's lane link over their name alone (chat.js `namedOnly`): the
+   library's hit over the whole box takes no pointer, so a press there reaches the canvas beneath,
+   which is no link, and the strip of ours over the name takes it. */
+.rbchat-flow svg a.rbchat-flow-named .djs-hit{pointer-events:none}
 .rbchat-flow svg a:hover text,.rbchat-flow svg a:focus-visible text{text-decoration-line:underline}
 .rbchat-flow svg a:focus-visible{outline:2px solid var(--c-mid); outline-offset:2px}
 /* In the dialog the flow fills the sheet, which its own viewer zooms and pans. */

@@ -1375,8 +1375,29 @@
         a.setAttribute("aria-label", name);
         if (i) { a.setAttribute("tabindex", "-1"); a.setAttribute("aria-hidden", "true"); }
         g.parentNode.insertBefore(a, g); a.appendChild(g);
+        if (!i && namedOnly(e)) nameStrip(a, g, e);
       });
     });
+  }
+  // The flow's pool and each lane are drawn over most of the picture, with their name in a strip
+  // along their edge, and a link over the whole of one would put the hand over everything drawn
+  // on it. They link over that strip alone: the library hits them over their whole box, so that
+  // hit takes no pointer (chat.css) and a strip of ours, as wide as the library measures a name
+  // strip, takes it instead. A party's pool holds no shapes and is all name: it links whole.
+  function namedOnly(e){
+    var type = String(e.type || "");
+    return /:Lane$/.test(type) || (/:Participant$/.test(type) && !!(e.children && e.children.length));
+  }
+  var NAME_STRIP = 30;
+  function nameStrip(a, g, e){
+    var r = document.createElementNS(SVG_NS, "rect"), across = !(e.di && e.di.isHorizontal === false);
+    r.setAttribute("class", "rbchat-flow-strip");
+    r.setAttribute("width", across ? NAME_STRIP : e.width);
+    r.setAttribute("height", across ? e.height : NAME_STRIP);
+    r.setAttribute("fill", "none");
+    r.setAttribute("pointer-events", "all");
+    g.appendChild(r);
+    a.setAttribute("class", "rbchat-flow-named");
   }
   // Draws the figure's file with the viewer, in a fresh element beside the drawing it replaces,
   // which stays until the new one is whole, so a theme change never leaves the box empty. False

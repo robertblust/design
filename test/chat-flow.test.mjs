@@ -931,51 +931,66 @@ test("a press let go outside a flow does not swallow the next Enter on its link"
 
 // ─── The cursor ────────────────────────────────────────────────────────────────────────────
 
-// The cursor the page shows over a few places of the drawing in `root`: a step's centre, a
-// gateway's, a gateway's name, the ground of a lane that is a link and of one that is none, away
-// from their names and from anything drawn on them, and the canvas's own ground.
-const cursors = (page, root, d) => page.$eval(root, (r, { step, gate, seatLane, plainLane }) => {
+// The cursor the page shows over a few places of the drawing in `root`, and the link there if
+// any: a step's centre, a gateway's, the name strip of a seat's lane and of the pool, the ground
+// of each away from its name and from anything drawn on it, and the canvas's own ground.
+const cursors = (page, root, d) => page.$eval(root, (r, { step, gate, seatLane, pool }) => {
   const flow = r.querySelector(".rbchat-flow:not(.rbchat-flow-next)");
   const g = (id) => flow.querySelector(`.djs-element[data-element-id="${id}"]`);
-  const at = (x, y) => { const e = document.elementFromPoint(x, y); return e ? getComputedStyle(e).cursor : null; };
-  const centre = (id) => { const b = g(id).getBoundingClientRect(); return at(b.left + b.width / 2, b.top + b.height / 2); };
-  // A point of the lane where what is hit belongs to the lane itself, walking its middle line.
+  const read = (x, y) => { const e = document.elementFromPoint(x, y); const a = e && e.closest("a"); return e ? getComputedStyle(e).cursor + (a ? " " + a.getAttribute("href").split("#")[1] : "") : null; };
+  const centre = (id) => { const b = g(id).getBoundingClientRect(); return read(b.left + b.width / 2, b.top + b.height / 2); };
+  const rect = (id) => g(id).querySelector(".djs-visual rect").getBoundingClientRect();
+  // The middle of the strip that holds the shape's name, as the library measures it: 30 units.
+  const strip = (id) => { const b = rect(id), k = b.width / Number(g(id).querySelector(".djs-visual rect").getAttribute("width")); return read(b.left + 15 * k, b.top + b.height / 2); };
+  // A point of the shape, past its name strip, where nothing drawn on it lies over its ground.
   const ground = (id) => {
-    const b = g(id).querySelector(".djs-visual rect").getBoundingClientRect();
-    for (let x = b.left + 40; x < b.right - 4; x += 6) {
-      for (const y of [b.top + b.height / 2, b.top + 6, b.bottom - 6]) {
-        const e = document.elementFromPoint(x, y);
-        if (e && e.closest(".djs-element") === g(id)) return getComputedStyle(e).cursor;
-      }
+    const b = rect(id), k = b.width / Number(g(id).querySelector(".djs-visual rect").getAttribute("width"));
+    for (let x = b.left + 40 * k; x < b.right - 4; x += 6) for (const y of [b.top + b.height / 2, b.top + 8, b.bottom - 8]) {
+      const e = document.elementFromPoint(x, y);
+      if (e && e.closest(".rbchat-flow") === flow && (e.localName === "svg" || e.closest(".djs-element") === g(id))) return read(x, y);
     }
     return "no ground found";
   };
   const svg = flow.querySelector(".djs-container > svg").getBoundingClientRect();
-  // A gateway's name, a label that is no link, read at its text.
-  const name = flow.querySelector('.djs-element[data-element-id^="Gateway_"][data-element-id$="_label"] text').getBoundingClientRect();
-  return { step: centre(step), gateway: centre(gate), label: at(name.left + name.width / 2, name.top + name.height / 2), seatLane: ground(seatLane), plainLane: ground(plainLane), canvas: at(svg.left + 3, svg.top + 3) };
+  return { step: centre(step), gateway: centre(gate), seatStrip: strip(seatLane), seatGround: ground(seatLane), poolStrip: strip(pool), poolGround: ground(pool), canvas: read(svg.left + 3, svg.top + 3) };
 }, {
   step: d.elements.find((e) => d.xml.includes(`<task id="${e.element}"`)).element,
   gate: gateways(d.xml)[0],
   seatLane: d.elements.find((e) => e.element.startsWith("Lane_")).element,
-  plainLane: [...d.xml.matchAll(/<lane id="([^"]+)"/g)].map((m) => m[1]).find((id) => !d.elements.some((e) => e.element === id)),
+  pool: d.elements[0].element,
 });
 
-test("a flow shows the cursor of what a click does, in the column and in the dialog", async () => {
+test("a hand stands only over a link of a flow, in the column and in the dialog", async () => {
   const d = PICTURES["steps-file"];
+  const id = (e) => e.id;
+  const step = d.elements.find((e) => d.xml.includes(`<task id="${e.element}"`)), seat = d.elements.find((e) => e.element.startsWith("Lane_")), pool = d.elements[0];
+  const want = (ground) => ({ step: `pointer ${id(step)}`, gateway: "default", seatStrip: `pointer ${id(seat)}`, seatGround: ground, poolStrip: `pointer ${id(pool)}`, poolGround: ground, canvas: "default" });
   const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
   await flown(page);
   await page.$eval(".rbchat-diagram .rbchat-flow", (f) => f.scrollIntoView({ block: "center" }));
-  assert.deepEqual(await cursors(page, ".rbchat-assistant .rbchat-diagram", d), { step: "pointer", gateway: "default", label: "default", seatLane: "pointer", plainLane: "default", canvas: "default" }, "in the column");
-  await expanded(page);
-  assert.deepEqual(await cursors(page, DIALOG, d), { step: "pointer", gateway: "grab", label: "grab", seatLane: "pointer", plainLane: "grab", canvas: "grab" }, "in the dialog");
-  // While a drag pans it, the drawing shows grabbing, over a link too.
-  const c = await page.$eval(`${DIALOG} .djs-container > svg`, (svg) => { const b = svg.getBoundingClientRect(); return { x: b.left + 3, y: b.top + 3 }; });
-  await page.mouse.move(c.x, c.y);
-  await page.mouse.down();
-  await page.mouse.move(c.x + 60, c.y + 40, { steps: 6 });
-  const during = await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [c.x + 60, c.y + 40]);
-  await page.mouse.up();
-  assert.equal(during, "grabbing", "a drag shows grabbing");
+  assert.deepEqual(await cursors(page, ".rbchat-assistant .rbchat-diagram", d), want("default"), "in the column");
+  // A click on a seat's lane away from its name opens nothing; on its name, the seat.
+  const lane = await page.$eval(`.rbchat-diagram .djs-element[data-element-id="${seat.element}"] .djs-visual rect`, (r) => { const b = r.getBoundingClientRect(), k = b.width / Number(r.getAttribute("width")); return { strip: { x: b.left + 15 * k, y: b.top + b.height / 2 }, right: { x: b.right - 6, y: b.top + 6 } }; });
+  await page.mouse.click(lane.right.x, lane.right.y);
+  await page.waitForTimeout(300);
+  assert.equal(await page.$$eval("iframe.rbchat-graph-frame", (els) => els.length), 0, "the lane's ground is no link");
+  await page.mouse.click(lane.strip.x, lane.strip.y);
+  await page.waitForSelector("iframe.rbchat-graph-frame");
+  assert.match(await page.$eval("iframe.rbchat-graph-frame", (f) => f.getAttribute("src")), new RegExp(`#${seat.id}$`), "the lane's name opens the seat");
   await page.close();
+  const { page: big } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(big);
+  await expanded(big);
+  assert.deepEqual(await cursors(big, DIALOG, d), want("default"), "in the dialog");
+  // While a drag pans it, the arrow stays.
+  const c = await big.$eval(`${DIALOG} .djs-container > svg`, (svg) => { const b = svg.getBoundingClientRect(); return { x: b.left + 3, y: b.top + 3 }; });
+  const before = await viewOf(big, DIALOG);
+  await big.mouse.move(c.x, c.y);
+  await big.mouse.down();
+  await big.mouse.move(c.x + 60, c.y + 40, { steps: 6 });
+  const during = await big.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [c.x + 60, c.y + 40]);
+  await big.mouse.up();
+  assert.equal(during, "default", "a drag shows the arrow");
+  assert.notEqual(await viewOf(big, DIALOG), before, "and still pans");
+  await big.close();
 });
