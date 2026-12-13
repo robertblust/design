@@ -1246,11 +1246,19 @@
   // In the column a flow is read in passing, as the answer around it is: the wheel scrolls the
   // conversation and a drag moves nothing. The viewer the library bundles navigates, and keeps
   // the modules that do it, the wheel's zoom, the drag's move and the keys, as a list of their
-  // own; made with its module list less that one, it is the library's plain viewer. The dialog's
-  // viewer takes them all.
+  // own; made with its module list less that one, it is the library's plain viewer. Its selection
+  // module goes too, the one that declares the `selection` service, since a click in the column
+  // would only mark an element that nothing then uses; of what that module brings with it, the
+  // module that declares `interactionEvents` stays, since it is what lets a pointer reach an
+  // element, and so its link, at all. The dialog's viewer takes them all.
   function stillModules(Viewer){
-    var navigating = Viewer.prototype._navigationModules || [];
-    return (Viewer.prototype._modules || []).filter(function(m){ return navigating.indexOf(m) < 0; });
+    var navigating = Viewer.prototype._navigationModules || [], kept = [], pointer = [];
+    (Viewer.prototype._modules || []).forEach(function(m){
+      if (navigating.indexOf(m) >= 0) return;
+      if (own(m, "selection")) { (m.__depends__ || []).forEach(function(x){ if (own(x, "interactionEvents")) pointer.push(x); }); return; }
+      kept.push(m);
+    });
+    return kept.concat(pointer);
   }
   // A viewer made in `host`, in the colors read where `at` stands, as Mermaid's are, and taken by
   // the renderer when it is made: a raised surface for a shape, a line for its edge and ink for
@@ -1292,17 +1300,19 @@
   // since the shape's already takes it there. An element the viewer did not draw is skipped, and
   // what the host names none of, a gateway among them, stays as it is.
   function linkFlow(viewer, d, model){
-    var drawn = viewer.get("elementRegistry"), titles = Object.create(null);
-    (Array.isArray(d.nodes) ? d.nodes : []).forEach(function(n){ if (n && n.id && n.title) titles[n.id] = n.title; });
+    // An element that is also a node of the picture links as that node does, through the same
+    // nodeHref, so the two cannot part.
+    var drawn = viewer.get("elementRegistry"), nodes = Object.create(null);
+    (Array.isArray(d.nodes) ? d.nodes : []).forEach(function(n){ if (n && n.id) nodes[n.id] = n; });
     (Array.isArray(d.elements) ? d.elements : []).forEach(function(x){
       var e = x && typeof x.element === "string" && typeof x.id === "string" ? drawn.get(x.element) : null;
       if (!e) return;
-      var name = titles[x.id] || (e.businessObject && e.businessObject.name) || x.id;
+      var n = nodes[x.id] || { id: x.id }, name = n.title || (e.businessObject && e.businessObject.name) || x.id;
       [e, e.label].forEach(function(part, i){
         var g = part && drawn.getGraphics(part);
         if (!g || !g.parentNode) return;
         var a = document.createElementNS(SVG_NS, "a");
-        a.setAttribute("href", nodeHref(model, { id: x.id }));
+        a.setAttribute("href", nodeHref(model, n));
         a.setAttribute("aria-label", name);
         if (i) { a.setAttribute("tabindex", "-1"); a.setAttribute("aria-hidden", "true"); }
         g.parentNode.insertBefore(a, g); a.appendChild(g);
@@ -1329,6 +1339,10 @@
         if (turn !== fig.rbFlowTurn) { gone(); return true; }
         if (!drawnWhole(viewer, result, d)) { gone(); return false; }
         linkFlow(viewer, d, fig.getAttribute("data-model") || MODEL);
+        // The library makes its canvas a stop for the keys, which in the column, with no keys to
+        // answer, would be a stop that does nothing; the links are the column's stops.
+        var canvas = host.querySelector(".djs-container > svg");
+        if (canvas) canvas.setAttribute("tabindex", "-1");
         dropFlow(fig);
         host.classList.remove("rbchat-flow-next");
         fig.rbFlow = { viewer: viewer, host: host, width: 0, plate: null, watch: null };
@@ -1404,13 +1418,23 @@
     large = { fig: fig, box: el("div", "rbchat-diagram-box rbchat-flow-box"), viewer: null, host: null, plate: null, watch: null, turn: 0, fit: null };
     return large.box;
   }
-  // Drawn when the dialog opens, and again from the file when the theme changes, then at the view
-  // the visitor had left it at.
+  // Drawn when the dialog opens, once the viewer has arrived where Expand came first, and again
+  // from the file when the theme changes, then at the view the visitor had left it at and with
+  // the keys' focus on the element it was on. Where the flow cannot be drawn at all, the dialog
+  // shows it as it shows any other picture, from its source, as the column does by then.
   function drawLarge(keep){
     var at = large, turn = ++at.turn, host = null, viewer = null;
     function gone(){
       if (viewer) { try { viewer.destroy(); } catch (e) {} }
       if (host && host.parentNode) host.parentNode.removeChild(host);
+    }
+    function fail(){
+      gone();
+      // A redraw that failed keeps the drawing it had; a dialog with none takes the source's way.
+      if (large !== at || turn !== at.turn || at.viewer) return;
+      var fig = at.fig;
+      if (modalHandle) modalHandle.close();
+      expandFigure(fig, true);
     }
     loadViewer().then(function(Viewer){
       if (large !== at || turn !== at.turn) return;
@@ -1418,10 +1442,13 @@
       at.box.appendChild(host);
       viewer = flowViewer(Viewer, host, at.box, false);
       return viewer.importXML(at.fig.rbDiagram.xml).then(function(result){
-        if (large !== at || turn !== at.turn || !drawnWhole(viewer, result, at.fig.rbDiagram)) { gone(); return; }
+        if (large !== at || turn !== at.turn) { gone(); return; }
+        if (!drawnWhole(viewer, result, at.fig.rbDiagram)) { fail(); return; }
         linkFlow(viewer, at.fig.rbDiagram, at.fig.getAttribute("data-model") || MODEL);
         // The visitor's view is kept across a theme change; a view still at its fit fits again.
         var view = keep && at.viewer && touchedLarge(at) ? at.viewer.get("canvas").viewbox() : null;
+        // Read before the old drawing goes, since its going takes the focus with it.
+        var focus = focusIn(at.host);
         if (at.watch) at.watch.disconnect();
         dropDrawing({ viewer: at.viewer, host: at.host });
         host.classList.remove("rbchat-flow-next");
@@ -1429,11 +1456,42 @@
         if (view) { var c = viewer.get("canvas"); c.resized(); c.viewbox({ x: view.x, y: view.y, width: view.width, height: view.height }); at.fit = null; }
         else fitLarge(at);
         plateFlow(at);
+        if (focus) focusAgain(host, focus);
         // A sheet that changes size fits again, unless the visitor has moved the picture, whose
         // view is theirs.
         if (window.ResizeObserver) { at.watch = new ResizeObserver(function(){ if (large === at && !touchedLarge(at)) { fitLarge(at); plateFlow(at); } }); at.watch.observe(host); }
       });
-    }).catch(gone);
+    }).catch(fail);
+  }
+  // Where the keys' focus stands in a drawing about to be replaced: on an element's link, by the
+  // element's id, or on the canvas; null where it is not in the drawing.
+  function focusIn(host){
+    var at = document.activeElement;
+    if (!host || !at || !host.contains(at)) return null;
+    var g = at.localName === "a" && at.querySelector(".djs-element[data-element-id]");
+    return g ? { element: g.getAttribute("data-element-id") } : { canvas: true };
+  }
+  // The focus put back on the same place in the new drawing, or on the dialog where that place
+  // is gone, so it never falls out of the dialog to the page beneath.
+  function focusAgain(host, focus){
+    var to = null;
+    if (focus.element) {
+      var g = [].filter.call(host.querySelectorAll(".djs-element[data-element-id]"), function(x){ return x.getAttribute("data-element-id") === focus.element; })[0];
+      to = g && g.closest("a");
+    } else to = host.querySelector(".djs-container > svg");
+    if (to && to.focus) to.focus({ preventScroll: true });
+    else if (modalHandle) modalHandle.el.focus({ preventScroll: true });
+  }
+  // The keys every picture has in the dialog: + and − zoom a step, by the library's own step, and
+  // 0 fits the drawing again.
+  function largeKey(ev){
+    if (!large || !large.viewer || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var k = ev.key;
+    if (k === "+" || k === "=") large.viewer.get("zoomScroll").stepZoom(1);
+    else if (k === "-" || k === "_") large.viewer.get("zoomScroll").stepZoom(-1);
+    else if (k === "0") fitLarge(large);
+    else return;
+    ev.preventDefault();
   }
   // The drawing fitted to the sheet, centered above the logo's band, never past twice its size,
   // as the widget fits any other picture in the dialog. The view it set is kept, so a view that
@@ -1460,11 +1518,15 @@
     at.turn++;
     if (at.watch) at.watch.disconnect();
     dropDrawing({ viewer: at.viewer, host: at.host });
+    // The box was made for this opening and goes with it; the modal keeps a node it did not
+    // place back, hidden, for a showing that comes again.
+    if (at.box.parentNode) at.box.parentNode.removeChild(at.box);
   }
   // A flow's file saved under the flow's name: lower case, its words joined by hyphens, with the
   // extension the standard gives such files, and `flow` where the title gives no name.
+  // A word is letters, the marks that sit on them and digits, in any script.
   function fileNameOf(title){
-    var name = String(title || "").toLowerCase().replace(/[^0-9a-zÀ-ɏ]+/g, "-").replace(/^-+|-+$/g, "");
+    var name = String(title || "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
     return (name || "flow") + ".bpmn";
   }
   // Each node becomes a link to where the cite line would send it. Mermaid's own click lines
@@ -1513,8 +1575,8 @@
       if (flow) {
         fig.rbSourceOnly = true; dropFlow(fig); box.textContent = ""; box.classList.remove("rbchat-diagram-flow");
         // A picture drawn from its source offers no file: the one it came with was not drawn.
-        var save = fig.querySelector(".rbchat-diagram-save");
-        if (save) save.parentNode.removeChild(save);
+        var file = fig.querySelector(".rbchat-diagram-file");
+        if (file) file.parentNode.removeChild(file);
       }
       // The colors are read where the box stands: in the modal, the terminal's; on the page, the page's.
       cfg = mermaidConfig(tokenReader(box.isConnected ? box : null));
@@ -1624,22 +1686,23 @@
   }
   // One Expand at a time: a second press while the modal is still on its way is the same one.
   var figPending = false;
-  function expandFigure(fig){
+  function expandFigure(fig, asSource){
     if (figPending || modalFig) return;
     figPending = true;
     loadModal().then(function(M){
       figPending = false;
       var own = !(fig.closest && fig.closest(".rbchat"));
       modalFig = fig;
-      // A flow the viewer drew in the column opens in a box and a viewer of the dialog's own, and
-      // the column's box stays where it is.
-      var flow = !!fig.rbFlow;
+      // A flow that comes with its file opens in a box and a viewer of the dialog's own, whether or
+      // not the column's has finished drawing, and the column's box stays where it is. Only a flow
+      // drawn from its source opens as any other picture does.
+      var flow = !asSource && typeof fig.rbDiagram.xml === "string" && !fig.rbSourceOnly;
       modalHandle = M.open({ key: "diagram", kind: "diagram", title: diagramCaption(fig.rbDiagram, langNow()), body: flow ? largeBox(fig) : fig.rbBox, controls: flow ? null : zoomControls(), opener: document.activeElement,
         onClose: function(){
           var was = modalFig; modalFig = null; modalHandle = null; viewDrop(); dropLarge();
           if (was) { if (own && !was.rbWaiting && !flow) drawFigure(was); labelFigure(was); }
         } });
-      if (!modalHandle.el.rbZoomKeys) { modalHandle.el.rbZoomKeys = true; modalHandle.el.addEventListener("keydown", function(ev){ if (modalFig) viewKey(ev); }); }
+      if (!modalHandle.el.rbZoomKeys) { modalHandle.el.rbZoomKeys = true; modalHandle.el.addEventListener("keydown", function(ev){ if (large) largeKey(ev); else if (modalFig) viewKey(ev); }); }
       labelFigure(fig);
       if (flow) { drawLarge(false); return; }
       // A page's picture not yet scrolled to is drawn now; a page's picture already drawn is
@@ -1807,11 +1870,16 @@
   function figure(d, fit){
     var fig = el("figure", "rbchat-diagram"), cap = el("figcaption"), full = el("button", "rbchat-diagram-full");
     full.type = "button"; full.addEventListener("click", function(){ expandFigure(fig); });
-    cap.appendChild(el("span"));
-    // A flow that comes with its file can be saved, beside Expand: the file as it came, under the
+    cap.appendChild(el("span")); cap.appendChild(full);
+    fig.rbBox = el("div", "rbchat-diagram-box");
+    fig.appendChild(cap); fig.appendChild(fig.rbBox);
+    // Under a picture whose shape needs reading, one line says how; it is the widget's sentence,
+    // in the page's language, never the host's or the model's.
+    if (shapeWord(strings(langNow()).diagram.reading, d.shape)) fig.appendChild(el("p", "rbchat-diagram-reading"));
+    // Under a flow that comes with its file, a link saves it: the file as it came, under the
     // flow's name, made into an address of this page's own only for the moment the click takes.
     if (typeof d.xml === "string") {
-      var save = el("a", "rbchat-diagram-save");
+      var line = el("p", "rbchat-diagram-file"), save = el("a", "rbchat-diagram-save");
       save.setAttribute("href", "#");
       save.addEventListener("click", function(){
         var url = URL.createObjectURL(new Blob([d.xml], { type: "application/xml" }));
@@ -1819,14 +1887,8 @@
         // Given back once the browser has taken the file, a moment after the click.
         setTimeout(function(){ URL.revokeObjectURL(url); save.setAttribute("href", "#"); }, 1000);
       });
-      cap.appendChild(save);
+      line.appendChild(save); fig.appendChild(line);
     }
-    cap.appendChild(full);
-    fig.rbBox = el("div", "rbchat-diagram-box");
-    fig.appendChild(cap); fig.appendChild(fig.rbBox);
-    // Under a picture whose shape needs reading, one line says how; it is the widget's sentence,
-    // in the page's language, never the host's or the model's.
-    if (shapeWord(strings(langNow()).diagram.reading, d.shape)) fig.appendChild(el("p", "rbchat-diagram-reading"));
     // Several pictures under one answer are each fitted to the log, so the whole answer is seen
     // at once, and a click anywhere but a node's link opens one to be read, as a page's does.
     if (fit) {
