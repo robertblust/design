@@ -21,11 +21,17 @@
 // The panel is drawn as the tooling's terminal: a fresh conversation opens on the page's own
 // lockup, a hello and numbered menus, a question prints at a prompt, and the command line takes a
 // number, /new, /clear, /help and the up arrow, none of which reaches the chat host.
-// Each picture the host drew arrives as its own event; all of them are drawn under the answer by
-// Mermaid, in order and fitted to the log when there are several. Mermaid is fetched from beside
-// this file the first time a picture arrives; each node links where the cite line would, or a
-// type to its schema's file where the host names one, and the picture is kept with its answer
-// in the tab like the rest of the turn.
+// Each picture the host drew arrives as its own event and is drawn under the answer, in order
+// and fitted to the log when there are several. Mermaid draws it, fetched from beside this file
+// the first time a picture arrives; each node links where the cite line would, or a type to its
+// schema's file where the host names one, and the picture is kept with its answer in the tab like
+// the rest of the turn. A flow that comes with its file is drawn instead by the flow viewer,
+// fetched from beside this file the first time such a picture arrives: its lanes as strips, each
+// element the host names a link, still in the log and navigable in Expand, and a link under it
+// that saves the file. A viewer that does not load, or a file it cannot draw whole, leaves the
+// picture to Mermaid and its source. A flow is kept for the tab as its file; where the tab's
+// storage is full, the kept drawings go first, then the oldest flows' files, and a flow that
+// gave up its file is drawn from its source on the next page.
 // A page may carry a picture of its own too, written when its site builds: a figure with
 // `data-diagram` and the picture as JSON inside it, drawn the same way once it nears the
 // screen, whether or not the tag names a chat. Expanded, any picture zooms and pans.
