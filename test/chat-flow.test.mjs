@@ -802,7 +802,7 @@ test("a full store costs the oldest flows their files and keeps the conversation
 
 test("a full store gives up a kept drawing before a flow's file", async () => {
   const flow = (n) => [["diagram", { ...PICTURES["steps-file"], title: `Flow ${n}` }], ["text", { text: `Flow ${n}.` }]];
-  const page = await talked([[["diagram", PICTURES.schema], ["text", { text: "The meta-model." }]], flow(2), flow(3)].slice(0, 1), { init: [refuseAbove, 1e12] });
+  const page = await talked([[["diagram", PICTURES.schema], ["text", { text: "The meta-model." }]]], { init: [refuseAbove, 1e12] });
   await page.waitForSelector(".rbchat-diagram-box svg[aria-roledescription]");
   await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("chat-pictures") || "[]").length === 1);
   // Room for the conversation with two flows' files, and for half the drawing beside them.
@@ -827,7 +827,7 @@ test("a store that stays full leaves the conversation its files, kept once there
   const before = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat") || "null"));
   assert.ok(!before || !before.turns.some((t) => t.role === "assistant"), "the answer could not be kept");
   // Room again: the next answer keeps the whole conversation, the flow's file with it.
-  await page.evaluate(() => { window.rbLimit = Infinity; });
+  await page.evaluate(() => { window.rbLimit = 1e12; });
   state.queue = [[["text", { text: "Something else." }], ["done", { model: null, spent: 1, dayLeft: 1 }]]];
   await askNext(page, 2);
   const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem("chat")));

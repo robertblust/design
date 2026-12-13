@@ -1344,7 +1344,7 @@ test("only a full store counts as full", () => {
 test("a flow is captioned Flow and read left to right, and the software pack's picture is commands and events", () => {
   assert.equal(diagramCaption({ shape: "steps", title: "Build a change" }, "en"), "Flow · Build a change");
   assert.equal(diagramCaption({ shape: "flow", title: "Quote" }, "en"), "Commands and events · Quote");
-  assert.equal(strings("en").diagram.reading.steps, "Read it left to right. A diamond is where the path splits or comes together, and a dashed line is a message.");
+  assert.equal(strings("en").diagram.reading.steps, "Read it left to right. A diamond is where the path splits or comes together, and a dashed arrow is a message.");
   assert.equal(strings("en").diagram.reading.flow, "Solid arrows are commands sent to the aggregate, dashed arrows the events it emits; a box names the condition of each branch.", "the software pack's reading line keeps its words");
   assert.equal(strings("en").diagram.save, "Save the file");
 });
