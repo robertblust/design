@@ -1474,10 +1474,19 @@
     if (f.host && f.host.parentNode) f.host.parentNode.removeChild(f.host);
   }
   function dropFlow(fig){ var f = fig.rbFlow; fig.rbFlow = null; dropDrawing(f); }
-  // The band the library's logo takes at the bottom of `host`, with a margin above it.
+  // How far a box measured on the screen is from `host`'s own pixels. A slide a deck draws
+  // smaller than its size, as the PDF export draws each one, scales everything in it, and a
+  // measured box is the scaled one while a style is set in the element's own pixels; the
+  // element's layout width is not scaled, so the two widths give the factor.
+  function scaleOf(host){
+    var w = host.offsetWidth, r = host.getBoundingClientRect().width;
+    return w && r ? r / w : 1;
+  }
+  // The band the library's logo takes at the bottom of `host`, with a margin above it, in
+  // `host`'s own pixels.
   function logoBand(host){
     var logo = host.querySelector("a.bjs-powered-by");
-    return FLOW_PAD + (logo ? host.getBoundingClientRect().bottom - logo.getBoundingClientRect().top : 0);
+    return FLOW_PAD + (logo ? (host.getBoundingClientRect().bottom - logo.getBoundingClientRect().top) / scaleOf(host) : 0);
   }
   // The drawing fitted to the box's width, never past its own size, and the box given the
   // drawing's height to scale with a band below it, where the library puts its logo, so nothing
@@ -1506,18 +1515,21 @@
   // faint against the ground. So there, and only there, a plate in the light theme's ground lies
   // behind it, a little larger than it: an element of ours before the logo and under it, which
   // covers nothing of it and changes nothing of it, placed from the logo's own box, which the
-  // library anchors to the bottom right corner, so the plate stays under it at any size.
+  // library anchors to the bottom right corner, so the plate stays under it at any size. The
+  // boxes are measured on the screen and the plate is set in the host's own pixels, so each
+  // distance is taken back through the host's scale, and on a scaled slide the plate still lies
+  // under the logo.
   function plateFlow(f){
     var logo = f.host.querySelector("a.bjs-powered-by");
     if (f.plate && f.plate.parentNode) f.plate.parentNode.removeChild(f.plate);
     f.plate = null;
     if (!logo || document.documentElement.getAttribute("data-theme") === "light") return;
-    var hr = f.host.getBoundingClientRect(), lr = logo.getBoundingClientRect(), p = el("span", "rbchat-flow-plate");
+    var hr = f.host.getBoundingClientRect(), lr = logo.getBoundingClientRect(), k = scaleOf(f.host), p = el("span", "rbchat-flow-plate");
     p.setAttribute("aria-hidden", "true");
-    p.style.right = (hr.right - lr.right - PLATE_PAD) + "px";
-    p.style.bottom = (hr.bottom - lr.bottom - PLATE_PAD) + "px";
-    p.style.width = (lr.width + 2 * PLATE_PAD) + "px";
-    p.style.height = (lr.height + 2 * PLATE_PAD) + "px";
+    p.style.right = ((hr.right - lr.right) / k - PLATE_PAD) + "px";
+    p.style.bottom = ((hr.bottom - lr.bottom) / k - PLATE_PAD) + "px";
+    p.style.width = (lr.width / k + 2 * PLATE_PAD) + "px";
+    p.style.height = (lr.height / k + 2 * PLATE_PAD) + "px";
     f.host.insertBefore(p, f.host.firstChild);
     f.plate = p;
   }
