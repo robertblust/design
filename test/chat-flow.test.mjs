@@ -30,8 +30,22 @@ const PKG = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const asset = (f) => fs.readFileSync(path.join(PKG, "assets", f));
 const FLOW = fs.readFileSync(path.join(PKG, "test", "fixtures", "flows", "build-a-change.bpmn"), "utf8");
 const PICTURES = JSON.parse(fs.readFileSync(path.join(PKG, "test", "fixtures", "diagrams.json"), "utf8"));
-// The light theme's ground, read from the tokens block, which the plate behind the logo is painted in.
-const LIGHT_GROUND = fs.readFileSync(path.join(PKG, "blocks", "tokens.css"), "utf8").match(/--ground:(#[0-9A-Fa-f]{6})/)[1];
+// The light theme's ground, which the plate behind the logo is painted in: read from the tokens
+// block's rule for the light theme, found by its selector, so no order of the rules can pass
+// another theme's ground off as the light one.
+const LIGHT_GROUND = fs.readFileSync(path.join(PKG, "blocks", "tokens.css"), "utf8").match(/:root\[data-theme="light"\]\s*\{[^}]*?--ground:\s*(#[0-9A-Fa-f]{6})/)[1];
+// The kept file of Credit a charge, and two files the viewer opens with no warning and draws
+// nothing of: that file with its drawing emptied, and one whose process and drawing are both empty.
+const CREDIT = fs.readFileSync(path.join(PKG, "test", "fixtures", "flows", "credit-a-charge.bpmn"), "utf8");
+const drawingEmptied = (xml) => xml.replace(/(<([\w:]+Plane)\b[^>]*>)[\s\S]*?(<\/\2>)/, "$1$3");
+const EMPTIED = drawingEmptied(CREDIT);
+// Build a change with its first step's shape and every line drawn to it left out of the drawing,
+// which the viewer opens with no warning and draws without that step. A shape or a line names
+// its element in the attribute ending in `Element`, and its tag ends in `Shape` or `Edge`.
+const FIRST_STEP = PICTURES["steps-file"].xml.match(/Element="(Step_[^"]+)"/)[1];
+const UNSHAPED = PICTURES["steps-file"].xml.replace(new RegExp(`<([\\w:]+(?:Shape|Edge)) id="[^"]*" \\w+Element="[^"]*${FIRST_STEP}[^"]*"[\\s\\S]*?</\\1>\\s*`, "g"), "");
+const EMPTY_PROCESS = drawingEmptied(CREDIT.replace(/<collaboration\b[\s\S]*?<\/collaboration>\s*/, "").replace(/(<process\b[^>]*>)[\s\S]*?(<\/process>)/, "$1$2"))
+  .replace(/(<[\w:]+Plane\b[^>]*?\w+Element=)"[^"]*"/, `$1"${CREDIT.match(/<process id="([^"]+)"/)[1]}"`);
 
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <link rel="stylesheet" href="flow-viewer-diagram.css"><link rel="stylesheet" href="flow-viewer.css">
@@ -175,14 +189,22 @@ test("a picture with a file is drawn by the viewer", async () => {
 });
 
 test("a picture without a file, a file the viewer refuses and a viewer that does not load are drawn from their Mermaid source", async () => {
+  for (const [name, xml] of [["the drawing emptied", EMPTIED], ["an empty process", EMPTY_PROCESS]]) {
+    assert.ok(xml !== CREDIT && !/<[\w:]+Plane\b[^>]*>\s*<[^/]/.test(xml), `${name}: the drawing holds nothing`);
+  }
+  assert.ok(!UNSHAPED.includes(`Element="${FIRST_STEP}"`) && UNSHAPED.includes(`id="${FIRST_STEP}"`), "the step stands in the file and has no shape");
   const cases = [
     ["without a file", PICTURES.steps, {}],
     ["a file the viewer refuses", { ...PICTURES["steps-file"], xml: "this is not a file" }, {}],
     ["a viewer that does not load", PICTURES["steps-file"], { viewer: false }],
+    // A file the viewer opens without a warning and draws nothing of is no picture either.
+    ["a file whose drawing is emptied", { ...PICTURES.steps, xml: EMPTIED }, {}],
+    ["a file with an empty process", { ...PICTURES.steps, xml: EMPTY_PROCESS }, {}],
+    ["a file that gives a step no shape", { ...PICTURES["steps-file"], xml: UNSHAPED }, {}],
   ];
   for (const [name, d, options] of cases) {
     const { page, requests } = await asked([["diagram", d], ["text", { text: "A flow." }]], options);
-    await drawnFromSource(page, d, requests).catch((e) => { e.message = `${name}: ${e.message}`; throw e; });
+    await drawnFromSource(page, d, requests).catch((e) => { throw new Error(`${name}: ${e.message}`, { cause: e }); });
     await page.close();
   }
 });
@@ -200,7 +222,7 @@ test("a file whose warning names an element the viewer did not draw is drawn fro
   for (const [name, xml] of cases) {
     assert.notEqual(xml, d.xml, name);
     const { page, requests } = await asked([["diagram", { ...d, xml }], ["text", { text: "A flow." }]]);
-    await drawnFromSource(page, d, requests).catch((e) => { e.message = `${name}: ${e.message}`; throw e; });
+    await drawnFromSource(page, d, requests).catch((e) => { throw new Error(`${name}: ${e.message}`, { cause: e }); });
     await page.close();
   }
 });

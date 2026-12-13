@@ -1231,7 +1231,10 @@
         reject(new Error("the viewer did not load"));
       }
       Promise.all([sheet("flow-viewer-diagram.css"), sheet("flow-viewer.css"), fetched(s)]).then(function(){
-        // `BpmnJS` is the library's own global, the name its bundle sets on window; none of ours.
+        // `BpmnJS` is the library's own global, the name its bundle sets on window. It and two
+        // names in drawFlow are the library's API and none of ours: `bpmnRenderer`, its
+        // renderer's configuration key, and `bpmnElement`, the property by which a drawn shape
+        // names the element it draws.
         var Viewer = window.BpmnJS;
         if (typeof Viewer === "function") resolve(Viewer); else fail();
       }, fail);
@@ -1263,7 +1266,6 @@
       box.appendChild(host);
       viewer = new Viewer({
         container: host,
-        // The renderer's and the drawing's keys are the library's own names, as its global is.
         bpmnRenderer: { defaultFillColor: v("--raise"), defaultStrokeColor: v("--dim"), defaultLabelColor: v("--ink") },
         textRenderer: { defaultStyle: { fontFamily: font, fontSize: 12, fontWeight: "normal", lineHeight: 1.25 }, externalStyle: { fontFamily: font, fontSize: 12, lineHeight: 1.25 } }
       });
@@ -1277,7 +1279,15 @@
           var e = w && (w.element || (w.context && w.context.element)), at = e && (e.bpmnElement || e);
           return !!(at && at.id) && !drawn.get(at.id);
         });
-        if (missing) { gone(); return false; }
+        // A drawing that holds nothing but its root draws nothing, and one that gives no shape
+        // to a step the picture names tells the reader less than the source: both fall back too.
+        // Both are read from what the viewer drew, not measured on the page, since a restored
+        // answer's box may not stand in the page yet.
+        var steps = Object.create(null);
+        (Array.isArray(d.nodes) ? d.nodes : []).forEach(function(n){ if (n && n.type === "step" && n.id) steps[n.id] = true; });
+        var empty = !drawn.filter(function(e){ return !!e.parent; }).length;
+        var unshaped = (Array.isArray(d.elements) ? d.elements : []).some(function(x){ return !!(x && steps[x.id]) && !drawn.get(x.element); });
+        if (missing || empty || unshaped) { gone(); return false; }
         dropFlow(fig);
         host.classList.remove("rbchat-flow-next");
         fig.rbFlow = { viewer: viewer, host: host, width: 0, plate: null, watch: null };
