@@ -146,7 +146,9 @@ for (const [name, at] of [["the viewer opens a flow's file under the page's poli
 
 // A fresh tab on the chat's page, in the theme given, the panel opened, one question asked and
 // its answer finished.
-async function asked(events, { viewer = true, viewport, theme = "dark", hold = null, touch = false } = {}) {
+// `scale` sets the log in a scale transform before the answer arrives, as a deck sets a slide
+// that is not drawn at its own size: the PDF export shoots a 1600-wide slide at 1280.
+async function asked(events, { viewer = true, viewport, theme = "dark", hold = null, touch = false, scale = null } = {}) {
   state.events = [...events, ["done", { model: null, spent: 1, dayLeft: 1 }]];
   state.viewer = viewer;
   state.hold = hold;
@@ -156,6 +158,7 @@ async function asked(events, { viewer = true, viewport, theme = "dark", hold = n
   page.on("request", (r) => requests.push(r.url()));
   await page.goto(base + "/widget");
   await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+  if (scale) await page.addStyleTag({ content: `.rbchat-log{transform:scale(${scale});transform-origin:0 0}` });
   await page.click(".rbchat-open");
   await page.fill(".rbchat-form textarea", "show me");
   await page.press(".rbchat-form textarea", "Enter");
@@ -376,6 +379,29 @@ test("the logo is the library's, in the picture, and stands out in both themes",
       assert.ok(logo.at.every((p) => p.behind === "rbchat-flow-plate"), `dark: the plate is what is behind the logo ${JSON.stringify(logo.at)}`);
     } else assert.equal(logo.plate, null, "light: no plate");
   }
+  await page.close();
+});
+
+// A slide drawn smaller than its own size, as a deck draws one on a small screen and the PDF
+// export draws every one, scales everything in it, and a box measured on the screen is the
+// scaled one. The plate is placed in the figure's own pixels, so it still lies under the logo,
+// as far past each edge as on a page drawn at its size, and the band below the drawing still
+// holds the logo.
+test("the plate lies under the logo on a scaled slide", async () => {
+  const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 }, scale: 0.8 });
+  await flown(page);
+  const at = await page.$eval(".rbchat-diagram", (fig) => {
+    const flow = fig.querySelector(".rbchat-flow:not(.rbchat-flow-next)");
+    const logo = flow.querySelector("a.bjs-powered-by"), plate = flow.querySelector(".rbchat-flow-plate");
+    const k = flow.getBoundingClientRect().width / flow.offsetWidth;
+    const box = (e) => { const r = e.getBoundingClientRect(); return { left: r.left / k, top: r.top / k, right: r.right / k, bottom: r.bottom / k }; };
+    return { k, logo: box(logo), plate: plate && box(plate), flow: box(flow) };
+  });
+  assert.ok(Math.abs(at.k - 0.8) < 0.01, `the log is drawn at 0.8, measured ${at.k}`);
+  assert.ok(at.plate, "a plate behind the logo");
+  for (const side of ["left", "top"]) assert.ok(Math.abs(at.logo[side] - at.plate[side] - 4) < 1, `the plate reaches 4px past the logo's ${side}: ${JSON.stringify(at)}`);
+  for (const side of ["right", "bottom"]) assert.ok(Math.abs(at.plate[side] - at.logo[side] - 4) < 1, `the plate reaches 4px past the logo's ${side}: ${JSON.stringify(at)}`);
+  assert.ok(at.logo.bottom <= at.flow.bottom && at.logo.top >= at.flow.top, `the logo lies inside the drawing's box: ${JSON.stringify(at)}`);
   await page.close();
 });
 
