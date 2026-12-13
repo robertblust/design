@@ -233,7 +233,7 @@
       graph: { head: "Graph · {title}", failed: "Der Graph liess sich hier nicht zeichnen; die Modellseite zeigt ihn." },
       try: {
         metaModel: "Zeig mir das Meta-Modell", metaModelGets: "ein Diagramm der Typen und wie sie aufeinander verweisen",
-        process: "Zeig mir den Prozess {name} Schritt für Schritt", processGets: "seine Phasen, samt Rücksprüngen",
+        process: "Zeig mir den Prozess {name}", processGets: "seine Phasen, samt Rücksprüngen",
         flow: "Zeig mir den Ablauf {name}", flowGets: "seine Schritte in ihren Lanes und wo sich der Pfad verzweigt",
         organization: "Zeig mir die Organisation", organizationGets: "die Einheiten als Organigramm: wer sie jeweils leitet und wer dazugehört",
         landscape: "Zeig mir die Landschaft von {name}", landscapeGets: "worauf das System läuft, womit es verbunden ist und welche Daten es hält",
