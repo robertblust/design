@@ -319,18 +319,21 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
    the zoom controls in the modal's head, and its box filling the modal's body. */
 /* −, + and Fit: quiet until pointed at, as the modal's × is, with an edge so three read as a
    group, each with a note naming its key, drawn here because card.js is not on every page. */
-.rbchat-modal-zoom{flex:0 0 auto; display:flex; gap:.3rem}
-.rbchat-modal-zoom button{position:relative; min-width:2rem; height:2rem; padding:0 .55rem;
+:is(.rbchat-modal-zoom, .rbchat-success-bar){flex:0 0 auto; display:flex; gap:.3rem}
+:is(.rbchat-modal-zoom, .rbchat-success-bar) button{position:relative; min-width:2rem; height:2rem; padding:0 .55rem;
   font:inherit; font-size:.9rem; line-height:1; background:none; border:1px solid var(--rule);
   border-radius:6px; color:var(--dim); cursor:pointer}
-.rbchat-modal-zoom button:hover, .rbchat-modal-zoom button:focus-visible{color:var(--c-mid); border-color:var(--c-mid); outline:none}
-.rbchat-modal-zoom button[data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + .45rem);right:0;z-index:3;
+/* The success switch is one of them, wider for its words, and pressed while the path shows. */
+.rbchat-success-bar .rbchat-success-switch[aria-pressed="true"]{color:var(--t-good,#86C79A); border-color:var(--t-good,#86C79A)}
+.rbchat-success-bar .rbchat-success-switch[hidden]{display:none}
+:is(.rbchat-modal-zoom, .rbchat-success-bar) button:hover, :is(.rbchat-modal-zoom, .rbchat-success-bar) button:focus-visible{color:var(--c-mid); border-color:var(--c-mid); outline:none}
+:is(.rbchat-modal-zoom, .rbchat-success-bar) button[data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + .45rem);right:0;z-index:3;
   white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(-2px);transition:opacity .12s ease,transform .12s ease;
   background:var(--raise);border:1px solid var(--rule);border-radius:6px;padding:.42rem .62rem;
   box-shadow:0 6px 18px var(--deck-drop);font-family:inherit;font-size:.8rem;font-weight:400;line-height:1.35;letter-spacing:0;color:var(--ink)}
-.rbchat-modal-zoom button:hover::after,.rbchat-modal-zoom button:focus-visible::after{opacity:1;transform:none}
-@media (hover:none){.rbchat-modal-zoom button[data-tip]::after{display:none}}
-@media (prefers-reduced-motion:reduce){.rbchat-modal-zoom button[data-tip]::after{transition:none}}
+:is(.rbchat-modal-zoom, .rbchat-success-bar) button:hover::after,:is(.rbchat-modal-zoom, .rbchat-success-bar) button:focus-visible::after{opacity:1;transform:none}
+@media (hover:none){:is(.rbchat-modal-zoom, .rbchat-success-bar) button[data-tip]::after{display:none}}
+@media (prefers-reduced-motion:reduce){:is(.rbchat-modal-zoom, .rbchat-success-bar) button[data-tip]::after{transition:none}}
 /* The box takes whatever the head leaves, inset as the model page's stage is. In the modal it is
    a viewport the picture is moved in by chat.js's zoom, not a box that scrolls: the browser's
    own scrolling and pinching would fight the gestures. A hand stands only over a link, in every

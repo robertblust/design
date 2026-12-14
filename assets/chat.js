@@ -182,7 +182,7 @@
       github: "{title} on GitHub", commit: "commit {sha}",
       modalClose: "Close \u00b7 Esc",
       ask: { from: "The link you opened asks:", label: "A question from the link you opened", send: "Send", edit: "Edit", discard: "Discard" },
-      diagram: { concepts: "Concepts", process: "Process", neighborhood: "Connections", schema: "Meta-model", context: "Context map", aggregate: "Aggregate", flow: "Commands and events", steps: "Flow", lifecycle: "Lifecycle", organization: "Organization", system: "Landscape", holds: "Data held", usecase: "Use case", scenario: "Scenario", requirements: "Requirements", reading: { context: "One-way arrows run from upstream to downstream; each arrow names the pattern between the two contexts.", aggregate: "The root holds what the diamonds join; the dashed arrows are the events it emits.", flow: "Solid arrows are commands sent to the aggregate, dashed arrows the events it emits; a box names the condition of each branch.", steps: "Read it left to right. A diamond is where the path splits or comes together, and a dashed arrow is a message.", lifecycle: "Each arrow is a step from one state to the next, labeled with the command that takes it where there is one.", organization: "Solid arrows run from a lead to the leads below; a dashed line joins staff to the head they serve; a dashed box is an open position, beside a lead the search for a successor; agents stand in the shaded frame, and a dotted arrow from a person to an agent says who directs it, where an agent with no arrow is directed by everyone in the frame.", system: "Solid arrows run from the system the data comes from to the one that takes it, labeled with the interface, what is carried and how; a dotted line joins a system to what it runs on; a rounded box is a service the system provides; a cylinder is data it holds, by a heavy arrow where its copy leads, a solid one where it writes and a dotted one where it only reads.", holds: "Each cylinder is data kept of the concept named under it; a heavy arrow marks the system whose copy leads, a solid one a system that writes a copy of its own, a dotted one a system that only reads.", usecase: "The actor stands outside the frame, which is the use case's scope; a dashed arrow runs from a use case to one its steps include, a solid one to a feature it asks something of; a hexagon is a requirement it is held to, with a heavy border where it must and a dashed one where it may.", scenario: "The rounded box is the trigger; each box is a step, in order, with who acts; a dashed box is an extension, the condition first and what happens then.", requirements: "A hexagon is a requirement, with a heavy border where it must and a dashed one where it may, in a frame for its kind; an arrow runs to what it applies to, a dotted one to a rule it follows." }, successReading: "A green line runs the shortest way to an end where the flow does what it is for.", expand: "Open full screen", save: "Save the file", shut: "Close full screen", zoomIn: "Zoom in", zoomOut: "Zoom out", fit: "Fit", fitTip: "Fit to the screen", failed: "The diagram could not be drawn; this is its source." },
+      diagram: { concepts: "Concepts", process: "Process", neighborhood: "Connections", schema: "Meta-model", context: "Context map", aggregate: "Aggregate", flow: "Commands and events", steps: "Flow", lifecycle: "Lifecycle", organization: "Organization", system: "Landscape", holds: "Data held", usecase: "Use case", scenario: "Scenario", requirements: "Requirements", reading: { context: "One-way arrows run from upstream to downstream; each arrow names the pattern between the two contexts.", aggregate: "The root holds what the diamonds join; the dashed arrows are the events it emits.", flow: "Solid arrows are commands sent to the aggregate, dashed arrows the events it emits; a box names the condition of each branch.", steps: "Read it left to right. A diamond is where the path splits or comes together, and a dashed arrow is a message.", lifecycle: "Each arrow is a step from one state to the next, labeled with the command that takes it where there is one.", organization: "Solid arrows run from a lead to the leads below; a dashed line joins staff to the head they serve; a dashed box is an open position, beside a lead the search for a successor; agents stand in the shaded frame, and a dotted arrow from a person to an agent says who directs it, where an agent with no arrow is directed by everyone in the frame.", system: "Solid arrows run from the system the data comes from to the one that takes it, labeled with the interface, what is carried and how; a dotted line joins a system to what it runs on; a rounded box is a service the system provides; a cylinder is data it holds, by a heavy arrow where its copy leads, a solid one where it writes and a dotted one where it only reads.", holds: "Each cylinder is data kept of the concept named under it; a heavy arrow marks the system whose copy leads, a solid one a system that writes a copy of its own, a dotted one a system that only reads.", usecase: "The actor stands outside the frame, which is the use case's scope; a dashed arrow runs from a use case to one its steps include, a solid one to a feature it asks something of; a hexagon is a requirement it is held to, with a heavy border where it must and a dashed one where it may.", scenario: "The rounded box is the trigger; each box is a step, in order, with who acts; a dashed box is an extension, the condition first and what happens then.", requirements: "A hexagon is a requirement, with a heavy border where it must and a dashed one where it may, in a frame for its kind; an arrow runs to what it applies to, a dotted one to a rule it follows." }, successReading: "A green line runs the shortest way to an end where the flow does what it is for.", expand: "Open full screen", save: "Save the file", shut: "Close full screen", successSwitch: "Success path", successSwitchTip: "Success path on or off", zoomIn: "Zoom in", zoomOut: "Zoom out", fit: "Fit", fitTip: "Fit to the screen", failed: "The diagram could not be drawn; this is its source." },
       refusal: {
         too_long: "That message is over 1,000 characters.",
         too_much: "The conversation has grown too long to send; start a new one.",
@@ -246,7 +246,7 @@
       github: "{title} auf GitHub", commit: "Commit {sha}",
       modalClose: "Schliessen \u00b7 Esc",
       ask: { from: "Der Link, den du geöffnet hast, enthält diese Frage:", label: "Eine Frage aus dem Link, den du geöffnet hast", send: "Senden", edit: "Bearbeiten", discard: "Verwerfen" },
-      diagram: { concepts: "Konzepte", process: "Prozess", neighborhood: "Verbindungen", schema: "Meta-Modell", context: "Context Map", aggregate: "Aggregat", flow: "Befehle und Ereignisse", steps: "Ablauf", lifecycle: "Lebenszyklus", organization: "Organisation", system: "Landschaft", holds: "Datenbestand", usecase: "Anwendungsfall", scenario: "Szenario", requirements: "Anforderungen", reading: { context: "Einfache Pfeile laufen vom Upstream- zum Downstream-Kontext; jeder Pfeil nennt das Muster zwischen den beiden Kontexten.", aggregate: "Die Wurzel des Aggregats hält, was die Rauten verbinden; die gestrichelten Pfeile sind die Ereignisse, die sie auslöst.", flow: "Durchgezogene Pfeile sind Befehle an das Aggregat, gestrichelte die Ereignisse, die es auslöst; ein Kasten nennt die Bedingung jedes Zweigs.", steps: "Lies das Diagramm von links nach rechts. Eine Raute markiert, wo sich der Pfad verzweigt oder wo er zusammenläuft, und ein gestrichelter Pfeil ist eine Nachricht.", lifecycle: "Jeder Pfeil ist ein Schritt von einem Zustand zum nächsten, beschriftet mit dem Befehl, der ihn auslöst, wo es einen gibt.", organization: "Durchgezogene Pfeile laufen von einer Führungskraft zu den Führungskräften darunter; eine gestrichelte Linie verbindet eine Stabsstelle mit der Leitung, der sie zuarbeitet; ein gestrichelter Kasten ist eine offene Stelle, neben einer Führungskraft die Suche nach ihrer Nachfolge; Software-Agenten stehen im farbig hinterlegten Rahmen, und ein gepunkteter Pfeil von einer Person zu einem Agenten sagt, wer ihn steuert; ein Agent ohne Pfeil wird von allen im Rahmen gesteuert.", system: "Durchgezogene Pfeile laufen vom System, aus dem die Daten stammen, zum System, das sie übernimmt, beschriftet mit der Schnittstelle und mit dem, was übertragen wird und wie; eine gepunktete Linie verbindet ein System mit dem, worauf es läuft; ein abgerundeter Kasten ist ein Service, den das System bereitstellt; ein Zylinder ist ein Datenbestand, den es hält – mit einem dicken Pfeil, wo seine Kopie führend ist, einem durchgezogenen, wo es schreibt, und einem gepunkteten, wo es nur liest.", holds: "Jeder Zylinder ist ein Datenbestand zum darunter genannten Konzept; ein dicker Pfeil markiert das System, dessen Kopie führend ist, ein durchgezogener ein System, das eine eigene Kopie schreibt, ein gepunkteter ein System, das nur liest.", usecase: "Der Rahmen ist der Geltungsbereich des Anwendungsfalls, und der Akteur steht ausserhalb; ein gestrichelter Pfeil läuft von einem Anwendungsfall zu einem anderen, den seine Schritte einbinden, ein durchgezogener zu einem Feature, von dem er etwas verlangt; ein Sechseck ist eine Anforderung, die für den Anwendungsfall gilt, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt.", scenario: "Der abgerundete Kasten ist der Auslöser; die Kästen sind die Schritte in ihrer Reihenfolge, und jeder nennt, wer handelt; ein gestrichelter Kasten ist eine Erweiterung: zuerst die Bedingung, dann, was geschieht.", requirements: "Ein Sechseck ist eine Anforderung, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt; der Rahmen um sie nennt ihre Art; ein Pfeil läuft zu dem, wofür sie gilt, ein gepunkteter zu einer Regel, der sie folgt." }, successReading: "A green line runs the shortest way to an end where the flow does what it is for.", expand: "Im Vollbild öffnen", save: "Datei speichern", shut: "Vollbild schliessen", zoomIn: "Vergrössern", zoomOut: "Verkleinern", fit: "Einpassen", fitTip: "Auf den Bildschirm einpassen", failed: "Das Diagramm konnte nicht gezeichnet werden; dies ist seine Quelle." },
+      diagram: { concepts: "Konzepte", process: "Prozess", neighborhood: "Verbindungen", schema: "Meta-Modell", context: "Context Map", aggregate: "Aggregat", flow: "Befehle und Ereignisse", steps: "Ablauf", lifecycle: "Lebenszyklus", organization: "Organisation", system: "Landschaft", holds: "Datenbestand", usecase: "Anwendungsfall", scenario: "Szenario", requirements: "Anforderungen", reading: { context: "Einfache Pfeile laufen vom Upstream- zum Downstream-Kontext; jeder Pfeil nennt das Muster zwischen den beiden Kontexten.", aggregate: "Die Wurzel des Aggregats hält, was die Rauten verbinden; die gestrichelten Pfeile sind die Ereignisse, die sie auslöst.", flow: "Durchgezogene Pfeile sind Befehle an das Aggregat, gestrichelte die Ereignisse, die es auslöst; ein Kasten nennt die Bedingung jedes Zweigs.", steps: "Lies das Diagramm von links nach rechts. Eine Raute markiert, wo sich der Pfad verzweigt oder wo er zusammenläuft, und ein gestrichelter Pfeil ist eine Nachricht.", lifecycle: "Jeder Pfeil ist ein Schritt von einem Zustand zum nächsten, beschriftet mit dem Befehl, der ihn auslöst, wo es einen gibt.", organization: "Durchgezogene Pfeile laufen von einer Führungskraft zu den Führungskräften darunter; eine gestrichelte Linie verbindet eine Stabsstelle mit der Leitung, der sie zuarbeitet; ein gestrichelter Kasten ist eine offene Stelle, neben einer Führungskraft die Suche nach ihrer Nachfolge; Software-Agenten stehen im farbig hinterlegten Rahmen, und ein gepunkteter Pfeil von einer Person zu einem Agenten sagt, wer ihn steuert; ein Agent ohne Pfeil wird von allen im Rahmen gesteuert.", system: "Durchgezogene Pfeile laufen vom System, aus dem die Daten stammen, zum System, das sie übernimmt, beschriftet mit der Schnittstelle und mit dem, was übertragen wird und wie; eine gepunktete Linie verbindet ein System mit dem, worauf es läuft; ein abgerundeter Kasten ist ein Service, den das System bereitstellt; ein Zylinder ist ein Datenbestand, den es hält – mit einem dicken Pfeil, wo seine Kopie führend ist, einem durchgezogenen, wo es schreibt, und einem gepunkteten, wo es nur liest.", holds: "Jeder Zylinder ist ein Datenbestand zum darunter genannten Konzept; ein dicker Pfeil markiert das System, dessen Kopie führend ist, ein durchgezogener ein System, das eine eigene Kopie schreibt, ein gepunkteter ein System, das nur liest.", usecase: "Der Rahmen ist der Geltungsbereich des Anwendungsfalls, und der Akteur steht ausserhalb; ein gestrichelter Pfeil läuft von einem Anwendungsfall zu einem anderen, den seine Schritte einbinden, ein durchgezogener zu einem Feature, von dem er etwas verlangt; ein Sechseck ist eine Anforderung, die für den Anwendungsfall gilt, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt.", scenario: "Der abgerundete Kasten ist der Auslöser; die Kästen sind die Schritte in ihrer Reihenfolge, und jeder nennt, wer handelt; ein gestrichelter Kasten ist eine Erweiterung: zuerst die Bedingung, dann, was geschieht.", requirements: "Ein Sechseck ist eine Anforderung, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt; der Rahmen um sie nennt ihre Art; ein Pfeil läuft zu dem, wofür sie gilt, ein gepunkteter zu einer Regel, der sie folgt." }, successReading: "A green line runs the shortest way to an end where the flow does what it is for.", expand: "Im Vollbild öffnen", save: "Datei speichern", shut: "Vollbild schliessen", successSwitch: "Success path", successSwitchTip: "Success path on or off", zoomIn: "Vergrössern", zoomOut: "Verkleinern", fit: "Einpassen", fitTip: "Auf den Bildschirm einpassen", failed: "Das Diagramm konnte nicht gezeichnet werden; dies ist seine Quelle." },
       refusal: {
         too_long: "Diese Nachricht ist länger als 1’000 Zeichen.",
         too_much: "Das Gespräch ist zu lang geworden, um es zu senden; beginne ein neues.",
@@ -793,6 +793,18 @@
     catch (e) { return null; }
   }
   function keepSize(w, h){ try { localStorage.setItem(SIZE_KEY, JSON.stringify({ w: w, h: h })); } catch (e) {} }
+  // Whether a flow's success path shows, kept beside the size and in the same way: the key holds
+  // "off" when the visitor turned it off and is absent when it is on, so on is what a visitor
+  // who never chose gets. The state lives on the root, where chat.css reads it, so the column and
+  // the dialog follow one switch and a page that refuses the write still has it until it closes.
+  var SUCCESS_KEY = "chat-success";
+  function setSuccess(on){
+    if (on) document.documentElement.removeAttribute("data-chat-success");
+    else document.documentElement.setAttribute("data-chat-success", "off");
+    try { if (on) localStorage.removeItem(SUCCESS_KEY); else localStorage.setItem(SUCCESS_KEY, "off"); } catch (e) {}
+  }
+  try { if (localStorage.getItem(SUCCESS_KEY) === "off") document.documentElement.setAttribute("data-chat-success", "off"); } catch (e) {}
+  function successOn(){ return document.documentElement.getAttribute("data-chat-success") !== "off"; }
 
   // Where the visitor was reading, kept with the conversation so the back button returns them
   // to it and not to the end. A place is a turn and a distance into its bubble, not a pixel
@@ -1227,7 +1239,7 @@
   // made once per page, that a figure's picture box moves into and back out of — never a copy —
   // so the same element and the links Mermaid drew into it keep working on both sides of the move.
   // The picture the one modal holds, its handle, and the zoom controls it carries in its head.
-  var modalFig = null, modalHandle = null, zoomBar = null, zoomIn = null, zoomOut = null, zoomFit = null;
+  var modalFig = null, modalHandle = null, zoomBar = null, successBar = null, successSwitch = null, zoomIn = null, zoomOut = null, zoomFit = null;
 
   // The marks, lib/marks.mjs's own, which a test holds this copy to: the two natures', and the six
   // ArchiMate elements a system's kind names, at the firm brightness. The host writes `fak:fa-human`
@@ -1682,7 +1694,8 @@
         if (large !== at || turn !== at.turn) { gone(); return; }
         if (!drawnWhole(viewer, result, at.fig.rbDiagram)) { fail(); return; }
         linkFlow(viewer, at.fig.rbDiagram, at.fig.getAttribute("data-model") || MODEL);
-        markSuccess(viewer, at.fig.rbDiagram);
+        // The switch shows only where the drawing holds a path to turn off.
+        if (successSwitch) successSwitch.hidden = !markSuccess(viewer, at.fig.rbDiagram);
         // The visitor's view is kept across a theme change; a view still at its fit fits again.
         var view = keep && at.viewer && touchedLarge(at) ? at.viewer.get("canvas").viewbox() : null;
         // Read before the old drawing goes, since its going takes the focus with it.
@@ -1728,6 +1741,7 @@
     if (k === "+" || k === "=") large.viewer.get("zoomScroll").stepZoom(1);
     else if (k === "-" || k === "_") large.viewer.get("zoomScroll").stepZoom(-1);
     else if (k === "0") fitLarge(large);
+    else if ((k === "s" || k === "S") && successSwitch && !successSwitch.hidden) flipSuccess();
     else return;
     ev.preventDefault();
   }
@@ -1895,6 +1909,7 @@
     if (modalHandle && modalFig === fig) {
       modalHandle.title(caption);
     }
+    if (modalHandle && modalFig === fig && large) wordSwitch();
     // A flow in the dialog carries the viewer's own zoom and none of these controls.
     if (modalHandle && modalFig === fig && !large) {
       // Each zoom control names the key that does the same, the way the modal's × names Escape.
@@ -1913,6 +1928,24 @@
     zoomIn.addEventListener("click", function(){ viewStep(STEP_ZOOM); });
     zoomFit.addEventListener("click", function(){ viewFit(); });
     return zoomBar;
+  }
+  // The switch for a flow's success path, built once like the zoom bar and carried in the modal's
+  // head by a flow whose answer names a path. It takes the zoom buttons' look, pressed while the
+  // path shows, and stays hidden until the dialog's drawing holds a path.
+  function flipSuccess(){ setSuccess(!successOn()); paintSwitch(); }
+  function paintSwitch(){ if (successSwitch) successSwitch.setAttribute("aria-pressed", successOn() ? "true" : "false"); }
+  function wordSwitch(){
+    if (!successSwitch) return;
+    var s = strings(langNow()).diagram;
+    successSwitch.textContent = s.successSwitch; successSwitch.setAttribute("data-tip", s.successSwitchTip + " \u00b7 s");
+  }
+  function successControls(){
+    if (successBar) return successBar;
+    successBar = el("div", "rbchat-success-bar");
+    successSwitch = el("button", "rbchat-success-switch"); successSwitch.type = "button";
+    successSwitch.addEventListener("click", flipSuccess);
+    successBar.appendChild(successSwitch);
+    return successBar;
   }
   // A picture's full screen is the family's one modal, fetched from beside this file the first
   // time anything opens, like Mermaid. Its box moves in and back, the zoom rides in its head, and
@@ -1946,7 +1979,9 @@
       // not the column's has finished drawing, and the column's box stays where it is. Only a flow
       // drawn from its source opens as any other picture does.
       var flow = !asSource && typeof fig.rbDiagram.xml === "string" && !fig.rbSourceOnly;
-      modalHandle = M.open({ key: "diagram", kind: "diagram", title: diagramCaption(fig.rbDiagram, langNow()), body: flow ? largeBox(fig) : fig.rbBox, controls: flow ? null : zoomControls(), opener: document.activeElement,
+      var path = flow && fig.rbDiagram.success && Array.isArray(fig.rbDiagram.success.elements) && fig.rbDiagram.success.elements.length > 0;
+      if (path) { successControls(); successSwitch.hidden = true; wordSwitch(); paintSwitch(); }
+      modalHandle = M.open({ key: "diagram", kind: "diagram", title: diagramCaption(fig.rbDiagram, langNow()), body: flow ? largeBox(fig) : fig.rbBox, controls: path ? successBar : flow ? null : zoomControls(), opener: document.activeElement,
         onClose: function(){
           var was = modalFig; modalFig = null; modalHandle = null; viewDrop(); dropLarge();
           if (was) { if (own && !was.rbWaiting && !flow) drawFigure(was); labelFigure(was); }
