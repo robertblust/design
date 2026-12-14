@@ -261,7 +261,7 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
    label's color on the text itself, which that rule's !important outweighs. Here only what a
    flow's link needs beyond it: the underline on hover and keyboard focus, on the text the library
    draws, which has no name span to scope it to. The rules stop at the drawing's svg, so the
-   logo's link, which holds an svg and stands in none, is not one they reach. */
+   logo's link, which holds an svg and stands in none, is not one they reach; its hand is below. */
 .rbchat-flow svg a{cursor:pointer}
 /* The cursor says what a click does, and a hand stands only over a link. The library gives its
    hit areas the editor's four-way move cursor, for dragging a shape, which nothing here does, so
@@ -275,6 +275,14 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
 .rbchat-flow svg{cursor:default}
 .rbchat-diagram-fit .rbchat-flow svg{cursor:zoom-in}
 .djs-cursor-grab .rbchat-flow-box .rbchat-flow svg a{cursor:default}
+/* The library's logo is a link too, to the library's notice, so it shows the hand as well: over
+   the svg it holds, which the two rules above would give the arrow or zoom-in, and which this rule
+   outweighs. While the dialog's drag pans it shows the arrow, as every link does then. */
+.rbchat-diagram-box:not(.rbchat-panning) .rbchat-flow a.bjs-powered-by svg{cursor:pointer}
+/* The notice the logo opens is white and names no color for its text, which on a dark page or in
+   the dark dialog would take their light ink and all but vanish. It takes the light theme's ink,
+   --ink under [data-theme="light"] in the tokens, as the plate takes the light theme's ground. */
+.bjs-powered-by-lightbox .notice{color:#16181D}
 /* The flow's pool and a seat's lane link over their name alone (chat.js `namedOnly`): the
    library's hit over the whole box takes no pointer, so a press there reaches the canvas beneath,
    which is no link, and the strip of ours over the name takes it. */

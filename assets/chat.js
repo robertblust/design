@@ -1319,6 +1319,34 @@
     });
     return kept.concat(pointer);
   }
+  // A press on the library's logo opens the library's notice, which it adds to the page's body.
+  // An open dialog stands above everything in the body and leaves the rest of the page inert, so
+  // there the notice would open beneath it, out of reach, and the logo would seem to do nothing.
+  // So where the logo stands in a dialog, the notice, once the library has added it, moves into
+  // that dialog: the same element, with the library's content, look and links, laid over the
+  // screen as the library lays it, since the dialog makes no box for what it holds. The
+  // library's backdrop closes the notice by taking it out of the body, which it is no longer in,
+  // so a press on the backdrop takes it out of the dialog here instead. The next press on a logo outside
+  // a dialog puts it back into the body, as the library adds it. Bound on the host, so it runs
+  // after the library's own handler on the logo.
+  function raiseNotice(host){
+    host.addEventListener("click", function(ev){
+      var t = ev.target, logo = t && t.closest ? t.closest("a.bjs-powered-by") : null;
+      var dialog = logo && logo.closest("dialog[open]"), notice = dialog && document.querySelector("body > .bjs-powered-by-lightbox");
+      if (!notice) return;
+      if (!notice.rbBackdrop) {
+        notice.rbBackdrop = true;
+        // Before the library's own handler, which would fail to find the notice in the body.
+        notice.addEventListener("click", function(e){
+          var at = e.target;
+          if (!(at && at.closest && at.closest(".backdrop")) || !notice.parentNode || notice.parentNode === document.body) return;
+          e.stopPropagation();
+          notice.parentNode.removeChild(notice);
+        }, true);
+      }
+      dialog.appendChild(notice);
+    });
+  }
   // A viewer made in `host`, in the colors read where `at` stands, as Mermaid's are, and taken by
   // the renderer when it is made: a raised surface for a shape, a line for its edge and ink for
   // a name. The labels take the page's font.
@@ -1331,6 +1359,7 @@
       textRenderer: { defaultStyle: { fontFamily: font, fontSize: 12, fontWeight: "normal", lineHeight: 1.25 }, externalStyle: { fontFamily: font, fontSize: 12, lineHeight: 1.25 } }
     };
     if (still) options.modules = stillModules(Viewer);
+    raiseNotice(host);
     return new Viewer(options);
   }
   // Whether the viewer drew the file whole: no warning names an element it left undrawn, the
