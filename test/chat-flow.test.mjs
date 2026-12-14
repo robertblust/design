@@ -893,26 +893,25 @@ test("the dialog's switch turns the success path off and on, and is kept", async
   await page.click(SWITCH);
   await off("a click");
   // A fresh page in the same context draws the flow with the path off and the switch unpressed.
-  const again = page;
-  await again.reload();
-  await flown(again);
-  assert.equal(await attr(again), "off", "the next page starts off");
-  await expanded(again);
-  assert.equal(await again.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "false");
-  const look = await pathLook(again, DIALOG, at);
+  await page.reload();
+  await flown(page);
+  assert.equal(await attr(page), "off", "the next page starts off");
+  await expanded(page);
+  assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "false");
+  const look = await pathLook(page, DIALOG, at);
   assert.equal(look.line.stroke, look.gray, "drawn with the path off");
-  await again.click(SWITCH);
-  assert.equal(await attr(again), null, "a second click turns it on");
-  assert.equal(await keptKey(again), null, "and removes the key");
-  assertGreen(await pathLook(again, DIALOG, at), "on again, the dialog");
-  assertGreen(await pathLook(again, COLUMN, at), "on again, the column");
+  await page.click(SWITCH);
+  assert.equal(await attr(page), null, "a second click turns it on");
+  assert.equal(await keptKey(page), null, "and removes the key");
+  assertGreen(await pathLook(page, DIALOG, at), "on page, the dialog");
+  assertGreen(await pathLook(page, COLUMN, at), "on page, the column");
   // The key does the same.
-  await again.keyboard.press("s");
-  assert.equal(await attr(again), "off", "s turns it off");
-  assert.equal(await keptKey(again), "off");
-  await again.keyboard.press("s");
-  assert.equal(await attr(again), null, "s turns it on");
-  assert.equal(await keptKey(again), null);
+  await page.keyboard.press("s");
+  assert.equal(await attr(page), "off", "s turns it off");
+  assert.equal(await keptKey(page), "off");
+  await page.keyboard.press("s");
+  assert.equal(await attr(page), null, "s turns it on");
+  assert.equal(await keptKey(page), null);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -949,6 +948,33 @@ test("a path naming ids the drawing lacks shows no switch", async () => {
   await page.close();
 });
 
+test("s does nothing in a flow without a path after one with a path was open", async () => {
+  const { success, ...bare } = PICTURES["steps-file"];
+  const page = await talked([[["diagram", PICTURES["steps-file"]], ["text", { text: "A path." }]], [["diagram", bare], ["text", { text: "No path." }]]]);
+  await page.waitForFunction(() => document.querySelectorAll(".rbchat-diagram-box .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by").length === 2);
+  await page.locator(".rbchat-diagram .rbchat-diagram-full").nth(0).click();
+  await page.waitForSelector(`${DIALOG} .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by`);
+  assert.equal(await page.$$eval(".rbchat-success-switch", (els) => els.filter((e) => e.offsetParent !== null).length), 1, "the first flow shows it");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog.rbmodal[open]", { state: "detached" });
+  // Pressed as the dialog opens, before its drawing is whole, where the old switch's state stood.
+  await page.evaluate(() => new Promise((done) => {
+    const watch = new MutationObserver(() => {
+      const dialog = document.querySelector("dialog.rbmodal[open]");
+      if (!dialog) return;
+      watch.disconnect();
+      dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+      done();
+    });
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    document.querySelectorAll(".rbchat-diagram .rbchat-diagram-full")[1].click();
+  }));
+  await page.waitForSelector(`${DIALOG} .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by`);
+  assert.equal(await attr(page), null, "s changes nothing");
+  assert.equal(await keptKey(page), null, "and keeps nothing");
+  await page.close();
+});
+
 test("the switch works where storage refuses", async () => {
   const at = pathElements();
   const { page, errors } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
@@ -973,7 +999,7 @@ test("the switch shows the hand and the path does not", async () => {
   await expanded(page);
   assert.equal(await page.$eval(SWITCH, (b) => getComputedStyle(b).cursor), "pointer");
   // A marked element's cursor is its unmarked neighbor's, whichever that is.
-  const cursors = (on) => page.$eval(DIALOG, (box, at) => {
+  const cursors = () => page.$eval(DIALOG, (box, at) => {
     const g = (id) => box.querySelector(`.djs-element[data-element-id="${id}"]`);
     const of = (id) => getComputedStyle(g(id).querySelector(":scope > .djs-visual > :is(rect,path,polygon,circle)")).cursor;
     return { marked: of(at.line), off: of(at.off) };

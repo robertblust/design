@@ -1741,7 +1741,7 @@
     if (k === "+" || k === "=") large.viewer.get("zoomScroll").stepZoom(1);
     else if (k === "-" || k === "_") large.viewer.get("zoomScroll").stepZoom(-1);
     else if (k === "0") fitLarge(large);
-    else if ((k === "s" || k === "S") && successSwitch && !successSwitch.hidden) flipSuccess();
+    else if ((k === "s" || k === "S") && successSwitch && !successSwitch.hidden && successBar.isConnected && large.fig.rbDiagram.success) flipSuccess();
     else return;
     ev.preventDefault();
   }
@@ -1980,7 +1980,9 @@
       // drawn from its source opens as any other picture does.
       var flow = !asSource && typeof fig.rbDiagram.xml === "string" && !fig.rbSourceOnly;
       var path = flow && fig.rbDiagram.success && Array.isArray(fig.rbDiagram.success.elements) && fig.rbDiagram.success.elements.length > 0;
-      if (path) { successControls(); successSwitch.hidden = true; wordSwitch(); paintSwitch(); }
+      // Whatever the last flow left, a switch starts hidden; the drawing shows it where it holds a path.
+      if (successSwitch) successSwitch.hidden = true;
+      if (path) { successControls(); wordSwitch(); paintSwitch(); }
       modalHandle = M.open({ key: "diagram", kind: "diagram", title: diagramCaption(fig.rbDiagram, langNow()), body: flow ? largeBox(fig) : fig.rbBox, controls: path ? successBar : flow ? null : zoomControls(), opener: document.activeElement,
         onClose: function(){
           var was = modalFig; modalFig = null; modalHandle = null; viewDrop(); dropLarge();
