@@ -182,7 +182,7 @@
       github: "{title} on GitHub", commit: "commit {sha}",
       modalClose: "Close \u00b7 Esc",
       ask: { from: "The link you opened asks:", label: "A question from the link you opened", send: "Send", edit: "Edit", discard: "Discard" },
-      diagram: { concepts: "Concepts", process: "Process", neighborhood: "Connections", schema: "Meta-model", context: "Context map", aggregate: "Aggregate", flow: "Commands and events", steps: "Flow", lifecycle: "Lifecycle", organization: "Organization", system: "Landscape", holds: "Data held", usecase: "Use case", scenario: "Scenario", requirements: "Requirements", reading: { context: "One-way arrows run from upstream to downstream; each arrow names the pattern between the two contexts.", aggregate: "The root holds what the diamonds join; the dashed arrows are the events it emits.", flow: "Solid arrows are commands sent to the aggregate, dashed arrows the events it emits; a box names the condition of each branch.", steps: "Read it left to right. A diamond is where the path splits or comes together, and a dashed arrow is a message.", lifecycle: "Each arrow is a step from one state to the next, labeled with the command that takes it where there is one.", organization: "Solid arrows run from a lead to the leads below; a dashed line joins staff to the head they serve; a dashed box is an open position, beside a lead the search for a successor; agents stand in the shaded frame, and a dotted arrow from a person to an agent says who directs it, where an agent with no arrow is directed by everyone in the frame.", system: "Solid arrows run from the system the data comes from to the one that takes it, labeled with the interface, what is carried and how; a dotted line joins a system to what it runs on; a rounded box is a service the system provides; a cylinder is data it holds, by a heavy arrow where its copy leads, a solid one where it writes and a dotted one where it only reads.", holds: "Each cylinder is data kept of the concept named under it; a heavy arrow marks the system whose copy leads, a solid one a system that writes a copy of its own, a dotted one a system that only reads.", usecase: "The actor stands outside the frame, which is the use case's scope; a dashed arrow runs from a use case to one its steps include, a solid one to a feature it asks something of; a hexagon is a requirement it is held to, with a heavy border where it must and a dashed one where it may.", scenario: "The rounded box is the trigger; each box is a step, in order, with who acts; a dashed box is an extension, the condition first and what happens then.", requirements: "A hexagon is a requirement, with a heavy border where it must and a dashed one where it may, in a frame for its kind; an arrow runs to what it applies to, a dotted one to a rule it follows." }, expand: "Open full screen", save: "Save the file", shut: "Close full screen", zoomIn: "Zoom in", zoomOut: "Zoom out", fit: "Fit", fitTip: "Fit to the screen", failed: "The diagram could not be drawn; this is its source." },
+      diagram: { concepts: "Concepts", process: "Process", neighborhood: "Connections", schema: "Meta-model", context: "Context map", aggregate: "Aggregate", flow: "Commands and events", steps: "Flow", lifecycle: "Lifecycle", organization: "Organization", system: "Landscape", holds: "Data held", usecase: "Use case", scenario: "Scenario", requirements: "Requirements", reading: { context: "One-way arrows run from upstream to downstream; each arrow names the pattern between the two contexts.", aggregate: "The root holds what the diamonds join; the dashed arrows are the events it emits.", flow: "Solid arrows are commands sent to the aggregate, dashed arrows the events it emits; a box names the condition of each branch.", steps: "Read it left to right. A diamond is where the path splits or comes together, and a dashed arrow is a message.", lifecycle: "Each arrow is a step from one state to the next, labeled with the command that takes it where there is one.", organization: "Solid arrows run from a lead to the leads below; a dashed line joins staff to the head they serve; a dashed box is an open position, beside a lead the search for a successor; agents stand in the shaded frame, and a dotted arrow from a person to an agent says who directs it, where an agent with no arrow is directed by everyone in the frame.", system: "Solid arrows run from the system the data comes from to the one that takes it, labeled with the interface, what is carried and how; a dotted line joins a system to what it runs on; a rounded box is a service the system provides; a cylinder is data it holds, by a heavy arrow where its copy leads, a solid one where it writes and a dotted one where it only reads.", holds: "Each cylinder is data kept of the concept named under it; a heavy arrow marks the system whose copy leads, a solid one a system that writes a copy of its own, a dotted one a system that only reads.", usecase: "The actor stands outside the frame, which is the use case's scope; a dashed arrow runs from a use case to one its steps include, a solid one to a feature it asks something of; a hexagon is a requirement it is held to, with a heavy border where it must and a dashed one where it may.", scenario: "The rounded box is the trigger; each box is a step, in order, with who acts; a dashed box is an extension, the condition first and what happens then.", requirements: "A hexagon is a requirement, with a heavy border where it must and a dashed one where it may, in a frame for its kind; an arrow runs to what it applies to, a dotted one to a rule it follows." }, successReading: "A green line runs the shortest way to an end where the flow does what it is for.", expand: "Open full screen", save: "Save the file", shut: "Close full screen", zoomIn: "Zoom in", zoomOut: "Zoom out", fit: "Fit", fitTip: "Fit to the screen", failed: "The diagram could not be drawn; this is its source." },
       refusal: {
         too_long: "That message is over 1,000 characters.",
         too_much: "The conversation has grown too long to send; start a new one.",
@@ -246,7 +246,7 @@
       github: "{title} auf GitHub", commit: "Commit {sha}",
       modalClose: "Schliessen \u00b7 Esc",
       ask: { from: "Der Link, den du geöffnet hast, enthält diese Frage:", label: "Eine Frage aus dem Link, den du geöffnet hast", send: "Senden", edit: "Bearbeiten", discard: "Verwerfen" },
-      diagram: { concepts: "Konzepte", process: "Prozess", neighborhood: "Verbindungen", schema: "Meta-Modell", context: "Context Map", aggregate: "Aggregat", flow: "Befehle und Ereignisse", steps: "Ablauf", lifecycle: "Lebenszyklus", organization: "Organisation", system: "Landschaft", holds: "Datenbestand", usecase: "Anwendungsfall", scenario: "Szenario", requirements: "Anforderungen", reading: { context: "Einfache Pfeile laufen vom Upstream- zum Downstream-Kontext; jeder Pfeil nennt das Muster zwischen den beiden Kontexten.", aggregate: "Die Wurzel des Aggregats hält, was die Rauten verbinden; die gestrichelten Pfeile sind die Ereignisse, die sie auslöst.", flow: "Durchgezogene Pfeile sind Befehle an das Aggregat, gestrichelte die Ereignisse, die es auslöst; ein Kasten nennt die Bedingung jedes Zweigs.", steps: "Lies das Diagramm von links nach rechts. Eine Raute markiert, wo sich der Pfad verzweigt oder wo er zusammenläuft, und ein gestrichelter Pfeil ist eine Nachricht.", lifecycle: "Jeder Pfeil ist ein Schritt von einem Zustand zum nächsten, beschriftet mit dem Befehl, der ihn auslöst, wo es einen gibt.", organization: "Durchgezogene Pfeile laufen von einer Führungskraft zu den Führungskräften darunter; eine gestrichelte Linie verbindet eine Stabsstelle mit der Leitung, der sie zuarbeitet; ein gestrichelter Kasten ist eine offene Stelle, neben einer Führungskraft die Suche nach ihrer Nachfolge; Software-Agenten stehen im farbig hinterlegten Rahmen, und ein gepunkteter Pfeil von einer Person zu einem Agenten sagt, wer ihn steuert; ein Agent ohne Pfeil wird von allen im Rahmen gesteuert.", system: "Durchgezogene Pfeile laufen vom System, aus dem die Daten stammen, zum System, das sie übernimmt, beschriftet mit der Schnittstelle und mit dem, was übertragen wird und wie; eine gepunktete Linie verbindet ein System mit dem, worauf es läuft; ein abgerundeter Kasten ist ein Service, den das System bereitstellt; ein Zylinder ist ein Datenbestand, den es hält – mit einem dicken Pfeil, wo seine Kopie führend ist, einem durchgezogenen, wo es schreibt, und einem gepunkteten, wo es nur liest.", holds: "Jeder Zylinder ist ein Datenbestand zum darunter genannten Konzept; ein dicker Pfeil markiert das System, dessen Kopie führend ist, ein durchgezogener ein System, das eine eigene Kopie schreibt, ein gepunkteter ein System, das nur liest.", usecase: "Der Rahmen ist der Geltungsbereich des Anwendungsfalls, und der Akteur steht ausserhalb; ein gestrichelter Pfeil läuft von einem Anwendungsfall zu einem anderen, den seine Schritte einbinden, ein durchgezogener zu einem Feature, von dem er etwas verlangt; ein Sechseck ist eine Anforderung, die für den Anwendungsfall gilt, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt.", scenario: "Der abgerundete Kasten ist der Auslöser; die Kästen sind die Schritte in ihrer Reihenfolge, und jeder nennt, wer handelt; ein gestrichelter Kasten ist eine Erweiterung: zuerst die Bedingung, dann, was geschieht.", requirements: "Ein Sechseck ist eine Anforderung, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt; der Rahmen um sie nennt ihre Art; ein Pfeil läuft zu dem, wofür sie gilt, ein gepunkteter zu einer Regel, der sie folgt." }, expand: "Im Vollbild öffnen", save: "Datei speichern", shut: "Vollbild schliessen", zoomIn: "Vergrössern", zoomOut: "Verkleinern", fit: "Einpassen", fitTip: "Auf den Bildschirm einpassen", failed: "Das Diagramm konnte nicht gezeichnet werden; dies ist seine Quelle." },
+      diagram: { concepts: "Konzepte", process: "Prozess", neighborhood: "Verbindungen", schema: "Meta-Modell", context: "Context Map", aggregate: "Aggregat", flow: "Befehle und Ereignisse", steps: "Ablauf", lifecycle: "Lebenszyklus", organization: "Organisation", system: "Landschaft", holds: "Datenbestand", usecase: "Anwendungsfall", scenario: "Szenario", requirements: "Anforderungen", reading: { context: "Einfache Pfeile laufen vom Upstream- zum Downstream-Kontext; jeder Pfeil nennt das Muster zwischen den beiden Kontexten.", aggregate: "Die Wurzel des Aggregats hält, was die Rauten verbinden; die gestrichelten Pfeile sind die Ereignisse, die sie auslöst.", flow: "Durchgezogene Pfeile sind Befehle an das Aggregat, gestrichelte die Ereignisse, die es auslöst; ein Kasten nennt die Bedingung jedes Zweigs.", steps: "Lies das Diagramm von links nach rechts. Eine Raute markiert, wo sich der Pfad verzweigt oder wo er zusammenläuft, und ein gestrichelter Pfeil ist eine Nachricht.", lifecycle: "Jeder Pfeil ist ein Schritt von einem Zustand zum nächsten, beschriftet mit dem Befehl, der ihn auslöst, wo es einen gibt.", organization: "Durchgezogene Pfeile laufen von einer Führungskraft zu den Führungskräften darunter; eine gestrichelte Linie verbindet eine Stabsstelle mit der Leitung, der sie zuarbeitet; ein gestrichelter Kasten ist eine offene Stelle, neben einer Führungskraft die Suche nach ihrer Nachfolge; Software-Agenten stehen im farbig hinterlegten Rahmen, und ein gepunkteter Pfeil von einer Person zu einem Agenten sagt, wer ihn steuert; ein Agent ohne Pfeil wird von allen im Rahmen gesteuert.", system: "Durchgezogene Pfeile laufen vom System, aus dem die Daten stammen, zum System, das sie übernimmt, beschriftet mit der Schnittstelle und mit dem, was übertragen wird und wie; eine gepunktete Linie verbindet ein System mit dem, worauf es läuft; ein abgerundeter Kasten ist ein Service, den das System bereitstellt; ein Zylinder ist ein Datenbestand, den es hält – mit einem dicken Pfeil, wo seine Kopie führend ist, einem durchgezogenen, wo es schreibt, und einem gepunkteten, wo es nur liest.", holds: "Jeder Zylinder ist ein Datenbestand zum darunter genannten Konzept; ein dicker Pfeil markiert das System, dessen Kopie führend ist, ein durchgezogener ein System, das eine eigene Kopie schreibt, ein gepunkteter ein System, das nur liest.", usecase: "Der Rahmen ist der Geltungsbereich des Anwendungsfalls, und der Akteur steht ausserhalb; ein gestrichelter Pfeil läuft von einem Anwendungsfall zu einem anderen, den seine Schritte einbinden, ein durchgezogener zu einem Feature, von dem er etwas verlangt; ein Sechseck ist eine Anforderung, die für den Anwendungsfall gilt, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt.", scenario: "Der abgerundete Kasten ist der Auslöser; die Kästen sind die Schritte in ihrer Reihenfolge, und jeder nennt, wer handelt; ein gestrichelter Kasten ist eine Erweiterung: zuerst die Bedingung, dann, was geschieht.", requirements: "Ein Sechseck ist eine Anforderung, mit dickem Rand, wo sie «muss» sagt, und gestricheltem, wo sie «darf» sagt; der Rahmen um sie nennt ihre Art; ein Pfeil läuft zu dem, wofür sie gilt, ein gepunkteter zu einer Regel, der sie folgt." }, successReading: "A green line runs the shortest way to an end where the flow does what it is for.", expand: "Im Vollbild öffnen", save: "Datei speichern", shut: "Vollbild schliessen", zoomIn: "Vergrössern", zoomOut: "Verkleinern", fit: "Einpassen", fitTip: "Auf den Bildschirm einpassen", failed: "Das Diagramm konnte nicht gezeichnet werden; dies ist seine Quelle." },
       refusal: {
         too_long: "Diese Nachricht ist länger als 1’000 Zeichen.",
         too_much: "Das Gespräch ist zu lang geworden, um es zu senden; beginne ein neues.",
@@ -821,10 +821,11 @@
   // it, so the next page draws it again from the file, as Mermaid pictures are kept as their
   // drawings among the pictures. A file runs to tens of kilobytes, and the tab's storage is
   // small: where it is full, the oldest picture that still has its file gives the file up, and
-  // with it the elements, which name what is in the file, and keeps its Mermaid source, from
-  // which the next page draws it. The turn takes a copy without them, so the figure on this
-  // page, which holds the event itself, keeps its file and its drawing: nothing changes its kind
-  // under the visitor's eyes. True where a file was given up, false where none is left.
+  // with it the elements and the success path's elements, which name what is in the file, and
+  // keeps its Mermaid source, from which the next page draws it. The turn takes a copy without
+  // them, so the figure on this page, which holds the event itself, keeps its file and its
+  // drawing: nothing changes its kind under the visitor's eyes. True where a file was given up,
+  // false where none is left.
   function giveUpFile(turns){
     for (var i = 0; i < turns.length; i++) {
       var list = turns[i] && Array.isArray(turns[i].diagrams) ? turns[i].diagrams : [];
@@ -833,6 +834,12 @@
         if (!d || typeof d.xml !== "string") continue;
         var copy = {};
         Object.keys(d).forEach(function(k){ if (k !== "xml" && k !== "elements") copy[k] = d[k]; });
+        // The success path's elements are ids in the file too; its ways name the model's steps
+        // and stay. A copy of its own, so the event the figure holds keeps them all.
+        if (d.success && typeof d.success === "object") {
+          copy.success = {};
+          Object.keys(d.success).forEach(function(k){ if (k !== "elements") copy.success[k] = d.success[k]; });
+        }
         list[j] = copy;
         return true;
       }
@@ -1428,6 +1435,37 @@
     g.appendChild(r);
     a.setAttribute("class", "rbchat-flow-named");
   }
+  // The success path is the shortest way to an end where the flow does what it is for, and the
+  // host names it by the file's ids in `success.elements`, its steps and the lines between them.
+  // Each one the viewer drew takes a class, and chat.css colors what carries it, so a theme or the
+  // switch in the dialog recolors it with no drawing. A line's arrowhead is a marker the line
+  // points at, drawn where the marker stands and not where the line does, so no color on the line
+  // reaches it: a line on the path points at a copy of its marker instead, which chat.css colors
+  // too and which keeps the library's colors written on it, so where the rules color nothing it is
+  // the arrowhead it was. A marker two lines share is copied once. Only a picture drawn from its
+  // file has the ids; one drawn from its source shows no path. True where anything was marked.
+  function markSuccess(viewer, d){
+    var ids = d && typeof d.xml === "string" && d.success && Array.isArray(d.success.elements) ? d.success.elements : [];
+    var drawn = viewer.get("elementRegistry"), copies = Object.create(null), marked = false;
+    ids.forEach(function(id){
+      var e = typeof id === "string" ? drawn.get(id) : null, g = e && drawn.getGraphics(e);
+      if (!g) return;
+      g.classList.add("rbchat-success");
+      marked = true;
+      var line = g.querySelector(":scope > .djs-visual > path"), to = line && /url\(\s*["']?#([^"')]+)/.exec(line.style.markerEnd || "");
+      var svg = to && g.ownerSVGElement, marker = svg && [].filter.call(svg.querySelectorAll("marker"), function(m){ return m.id === to[1]; })[0];
+      if (!marker) return;
+      if (!copies[marker.id]) {
+        var copy = marker.cloneNode(true);
+        copy.id = marker.id + "-success";
+        copy.setAttribute("class", "rbchat-success-marker");
+        marker.parentNode.insertBefore(copy, marker.nextSibling);
+        copies[marker.id] = copy.id;
+      }
+      line.style.markerEnd = "url(\"#" + copies[marker.id] + "\")";
+    });
+    return marked;
+  }
   // Draws the figure's file with the viewer, in a fresh element beside the drawing it replaces,
   // which stays until the new one is whole, so a theme change never leaves the box empty. False
   // where it could not draw: the viewer did not load, it refused the file, or it did not draw it
@@ -1449,6 +1487,9 @@
         if (turn !== fig.rbFlowTurn) { gone(); return true; }
         if (!drawnWhole(viewer, result, d)) { gone(); return false; }
         linkFlow(viewer, d, fig.getAttribute("data-model") || MODEL);
+        // The reading line says what the green is only under a picture that shows it.
+        fig.rbSuccess = markSuccess(viewer, d);
+        labelFigure(fig);
         // The library makes its canvas a stop for the keys, which in the column, with no keys to
         // answer, would be a stop that does nothing; the links are the column's stops.
         var canvas = host.querySelector(".djs-container > svg");
@@ -1641,6 +1682,7 @@
         if (large !== at || turn !== at.turn) { gone(); return; }
         if (!drawnWhole(viewer, result, at.fig.rbDiagram)) { fail(); return; }
         linkFlow(viewer, at.fig.rbDiagram, at.fig.getAttribute("data-model") || MODEL);
+        markSuccess(viewer, at.fig.rbDiagram);
         // The visitor's view is kept across a theme change; a view still at its fit fits again.
         var view = keep && at.viewer && touchedLarge(at) ? at.viewer.get("canvas").viewbox() : null;
         // Read before the old drawing goes, since its going takes the focus with it.
@@ -1779,7 +1821,8 @@
     (flow ? drawFlow(fig) : Promise.resolve(false)).then(function(drawn){
       if (drawn) return null;
       if (flow) {
-        fig.rbSourceOnly = true; dropFlow(fig); box.textContent = ""; box.classList.remove("rbchat-diagram-flow");
+        fig.rbSourceOnly = true; fig.rbSuccess = false; dropFlow(fig); box.textContent = ""; box.classList.remove("rbchat-diagram-flow");
+        labelFigure(fig);
         // A picture drawn from its source offers no file: the one it came with was not drawn.
         var file = fig.querySelector(".rbchat-diagram-file");
         if (file) file.parentNode.removeChild(file);
@@ -1837,7 +1880,7 @@
     var caption = diagramCaption(fig.rbDiagram, langNow());
     fig.querySelector("figcaption span").textContent = caption;
     var reading = fig.querySelector(".rbchat-diagram-reading");
-    if (reading) reading.textContent = shapeWord(s.reading, fig.rbDiagram && fig.rbDiagram.shape);
+    if (reading) reading.textContent = shapeWord(s.reading, fig.rbDiagram && fig.rbDiagram.shape) + (fig.rbSuccess ? " " + s.successReading : "");
     // The control always reads as Expand: what it opens is a dialog now, and the × that
     // closes it lives on the dialog, not here, so the button never toggles.
     b.textContent = "⤢"; b.setAttribute("aria-label", s.expand); b.setAttribute("data-tip", s.expand);

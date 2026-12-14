@@ -154,8 +154,9 @@ async function asked(events, { viewer = true, viewport, theme = "dark", hold = n
   state.hold = hold;
   state.queue = null;
   const page = await browser.newPage({ ...(viewport ? { viewport } : {}), ...(touch ? { hasTouch: true } : {}) });
-  const requests = [];
+  const requests = [], errors = [];
   page.on("request", (r) => requests.push(r.url()));
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base + "/widget");
   await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
   if (scale) await page.addStyleTag({ content: `.rbchat-log{transform:scale(${scale});transform-origin:0 0}` });
@@ -163,7 +164,7 @@ async function asked(events, { viewer = true, viewport, theme = "dark", hold = n
   await page.fill(".rbchat-form textarea", "show me");
   await page.press(".rbchat-form textarea", "Enter");
   await page.waitForSelector(".rbchat-assistant[aria-live]");
-  return { page, requests };
+  return { page, requests, errors };
 }
 // A flow drawn and fitted: the viewer's own logo is in the figure's box, and the box has its height.
 const FLOWN = ".rbchat-diagram-box .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by";
@@ -279,7 +280,8 @@ const strokeAndToken = (page, step) => page.$eval(".rbchat-diagram-box", (box, s
 
 test("a theme switch recolors a flow", async () => {
   const d = PICTURES["steps-file"];
-  const step = d.elements.find((e) => e.element.startsWith("Step_") && d.xml.includes(`<task id="${e.element}"`)).element;
+  // A task off the success path, which keeps the viewer's line.
+  const step = d.elements.find((e) => e.element.startsWith("Step_") && d.xml.includes(`<task id="${e.element}"`) && !d.success.elements.includes(e.element)).element;
   const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { theme: "light", viewport: { width: 1280, height: 900 } });
   await flown(page);
   const light = await strokeAndToken(page, step);
@@ -713,6 +715,157 @@ test("a theme switch keeps the keys' focus on the same element in the dialog", a
   await page.close();
 });
 
+// ─── The success path ──────────────────────────────────────────────────────────────────────
+
+// The answer names its success path by the file's ids, nodes and lines; drawn from the file,
+// each is marked green. The green is the terminal's `--t-good` where the picture stands, or the
+// dark theme's where a page defines none, as chat.css falls back to it.
+const SUCCESS = PICTURES["steps-file"].success.elements;
+const GREEN_SENTENCE = "A green line runs the shortest way to an end where the flow does what it is for.";
+const COLUMN = ".rbchat-assistant .rbchat-diagram-box";
+// An element of the flow's file by its name, and the line from one element into another.
+const named = (xml, name) => xml.match(new RegExp(`<\\w+ id="([^"]+)" name="${name}"`))[1];
+const lineInto = (xml, into, from) => [...xml.matchAll(/<sequenceFlow id="([^"]+)"[^>]*?sourceRef="([^"]+)" targetRef="([^"]+)"/g)].find((m) => m[3] === into && m[2].includes(from.replace(/^Step_/, "")))[1];
+// What is marked in the drawing under `root`, and how three of its elements and one line off the
+// path look there, as the browser computes them; the green and the gray read where the box stands.
+const pathLook = (page, root, at) => page.$eval(root, (box, at) => {
+  const drawing = box.querySelector(".rbchat-flow:not(.rbchat-flow-next)");
+  const probe = document.createElement("span");
+  box.appendChild(probe);
+  const color = (token, fallback) => { probe.style.color = getComputedStyle(box).getPropertyValue(token).trim() || fallback; return getComputedStyle(probe).color; };
+  const green = color("--t-good", "#86C79A"), gray = color("--dim", "");
+  probe.remove();
+  const g = (id) => [...drawing.querySelectorAll(".djs-element[data-element-id]")].find((x) => x.getAttribute("data-element-id") === id);
+  const line = (id) => {
+    const p = g(id).querySelector(":scope > .djs-visual > path"), cs = getComputedStyle(p), m = /#([^"')]+)/.exec(cs.markerEnd);
+    const head = m && drawing.querySelector(`marker[id="${CSS.escape(m[1])}"] > *`);
+    return { stroke: cs.stroke, width: cs.strokeWidth, head: head ? getComputedStyle(head).fill : null };
+  };
+  const shape = (id, tag) => { const s = g(id).querySelector(`:scope > .djs-visual > ${tag}`), cs = getComputedStyle(s); return { stroke: cs.stroke, width: cs.strokeWidth, own: s.style.strokeWidth }; };
+  return {
+    green, gray,
+    marked: [...drawing.querySelectorAll(".djs-element.rbchat-success")].map((x) => x.getAttribute("data-element-id")).sort(),
+    line: line(at.line), task: shape(at.task, "rect"), gateway: shape(at.gateway, "polygon"), end: shape(at.end, "circle"), off: line(at.off),
+  };
+}, at);
+// The elements the look is read from, by their names and their places on the path.
+function pathElements() {
+  const xml = PICTURES["steps-file"].xml, review = named(xml, "Review the change");
+  return {
+    line: SUCCESS.find((id) => id.startsWith("Sequence_")),
+    task: named(xml, "Write the change"),
+    gateway: SUCCESS.find((id) => id.startsWith("Gateway_")),
+    end: named(xml, "Change handed to release"),
+    off: lineInto(xml, named(xml, "Fix the findings"), review),
+  };
+}
+function assertGreen(look, where) {
+  const s = JSON.stringify(look);
+  assert.deepEqual(look.marked, [...SUCCESS].sort(), `${where}: every id on the path is marked, and nothing else`);
+  assert.notEqual(look.green, look.gray, `${where}: the green is not the line's gray ${s}`);
+  assert.deepEqual(look.line, { stroke: look.green, width: "3px", head: look.green }, `${where}: a line on the path, its arrowhead with it`);
+  assert.deepEqual({ stroke: look.task.stroke, width: look.task.width }, { stroke: look.green, width: "2.5px" }, `${where}: a task on the path`);
+  assert.deepEqual({ stroke: look.gateway.stroke, width: look.gateway.width }, { stroke: look.green, width: "2.5px" }, `${where}: a gateway on the path`);
+  assert.deepEqual({ stroke: look.end.stroke, width: look.end.width }, { stroke: look.green, width: look.end.own }, `${where}: the end event keeps its own width`);
+  assert.notEqual(look.end.own, "2.5px", `${where}: the end event's own border is the heavy one`);
+  assert.deepEqual(look.off, { stroke: look.gray, width: "2px", head: look.gray }, `${where}: the line to Fix the findings keeps the viewer's gray`);
+}
+
+test("a flow's success path is green in the column and in the dialog", async () => {
+  const d = PICTURES["steps-file"], at = pathElements();
+  assert.ok(SUCCESS.includes(at.task) && SUCCESS.includes(at.end) && SUCCESS.includes(at.gateway) && !SUCCESS.includes(at.off), "the fixture's path runs as the test reads it");
+  for (const theme of ["dark", "light"]) {
+    const { page, errors } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { theme, viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    assertGreen(await pathLook(page, COLUMN, at), `${theme}, the column`);
+    await expanded(page);
+    assertGreen(await pathLook(page, DIALOG, at), `${theme}, the dialog`);
+    // Each drawing points its lines at arrowheads of its own.
+    const ids = await page.$$eval(".rbchat-success-marker", (els) => els.map((m) => m.id));
+    assert.equal(new Set(ids).size, ids.length, `${theme}: no two copies share an id`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+test("a flow without a path, or drawn from its source, shows none", async () => {
+  const { success, ...bare } = PICTURES["steps-file"];
+  assert.ok(success.elements.length > 0);
+  const cases = [
+    ["a path with no elements", { ...bare, success: { ways: [], elements: [] } }],
+    ["no success at all", bare],
+    ["elements the file lacks", { ...bare, success: { ways: success.ways, elements: ["Step_none", "Sequence_Step_none_Step_none"] } }],
+    ["a success that is no object", { ...bare, success: "every way" }],
+  ];
+  for (const [name, d] of cases) {
+    const { page, errors } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    assert.equal(await page.$$eval(".rbchat-success, .rbchat-success-marker", (els) => els.length), 0, `${name}: nothing marked in the column`);
+    await expanded(page);
+    assert.equal(await page.$$eval(".rbchat-success, .rbchat-success-marker", (els) => els.length), 0, `${name}: nothing marked in the dialog`);
+    assert.deepEqual(errors, [], name);
+    await page.close();
+  }
+  // A flow with no file is drawn from its source, which holds no ids to mark.
+  const { page, errors, requests } = await asked([["diagram", PICTURES.steps], ["text", { text: "Credit a charge." }]]);
+  await drawnFromSource(page, PICTURES.steps, requests);
+  assert.equal(await page.$$eval(".rbchat-success, .rbchat-success-marker", (els) => els.length), 0, "nothing marked in a picture from its source");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("a theme change draws the path again in the other green", async () => {
+  const d = PICTURES["steps-file"], at = pathElements();
+  for (const open of [false, true]) {
+    const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { theme: "dark", viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    if (open) await expanded(page);
+    const root = open ? DIALOG : COLUMN, where = open ? "the dialog" : "the column";
+    const dark = await pathLook(page, root, at);
+    assertGreen(dark, `${where}, dark`);
+    await page.$eval(root, (box) => { box.querySelector(".rbchat-flow:not(.rbchat-flow-next)").rbOld = true; });
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+    // The drawing that replaces the old one is whole before it shows.
+    await page.waitForFunction((root) => { const f = document.querySelector(`${root} .rbchat-flow:not(.rbchat-flow-next)`); return f && !f.rbOld && f.querySelector("a.bjs-powered-by"); }, root);
+    const light = await pathLook(page, root, at);
+    assertGreen(light, `${where}, light`);
+    assert.notEqual(light.green, dark.green, `${where}: the other theme's green`);
+    await page.close();
+  }
+});
+
+test("a file given up takes its path's ids with it", async () => {
+  const { page } = await asked([["text", { text: "Nothing drawn." }]]);
+  const kept = await page.evaluate((d) => {
+    const turns = [{ role: "assistant", content: "x", diagrams: [d] }];
+    const gave = window.rbChat.giveUpFile(turns);
+    return { gave, copy: turns[0].diagrams[0], event: d };
+  }, PICTURES["steps-file"]);
+  assert.equal(kept.gave, true);
+  assert.deepEqual(kept.copy.success, { ways: PICTURES["steps-file"].success.ways }, "the copy keeps the ways and no ids");
+  assert.deepEqual(kept.event.success, PICTURES["steps-file"].success, "the event the figure drew from keeps its path");
+  await page.close();
+});
+
+test("the reading line says what the green is", async () => {
+  const { success, ...bare } = PICTURES["steps-file"];
+  assert.ok(success);
+  const reading = (page) => page.$eval(".rbchat-diagram-reading", (p) => p.textContent);
+  {
+    const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]]);
+    await flown(page);
+    await page.waitForFunction((s) => document.querySelector(".rbchat-diagram-reading").textContent.endsWith(s), GREEN_SENTENCE);
+    assert.ok((await reading(page)).startsWith("Read it left to right."), "after the shape's own sentence");
+    await page.close();
+  }
+  for (const [name, d, drawn] of [["a flow with no path", bare, flown], ["a flow from its source", PICTURES.steps, (p) => p.waitForSelector(".rbchat-diagram-box svg a")]]) {
+    const { page } = await asked([["diagram", d], ["text", { text: "A flow." }]]);
+    await drawn(page);
+    assert.ok(!(await reading(page)).includes(GREEN_SENTENCE), name);
+    await page.close();
+  }
+});
+
 // ─── Kept for the session ──────────────────────────────────────────────────────────────────
 
 // A conversation of several answers, one question each, on a fresh tab; `init` runs in the page
@@ -815,6 +968,7 @@ test("a full store costs the oldest flows their files and keeps the conversation
   const pictures = kept.turns.filter((t) => t.role === "assistant").map((t) => t.diagrams[0]);
   assert.ok(pictures.every((d) => typeof d.mermaid === "string"), "each keeps its source");
   assert.equal("elements" in pictures[0], false, "the one without a file keeps no elements either");
+  assert.deepEqual(pictures[0].success, { ways: PICTURES["steps-file"].success.ways }, "nor its path's ids, and keeps its ways");
   assert.equal(await page.$$eval(".rbchat-assistant .rbchat-flow:not(.rbchat-flow-next)", (els) => els.length), 3, "on this page nothing changes its kind");
   // Drawn again on the next page: the oldest from its source, the two newer from their files.
   await page.reload();
@@ -822,6 +976,8 @@ test("a full store costs the oldest flows their files and keeps the conversation
   await page.waitForSelector(".rbchat-assistant .rbchat-diagram-box svg[aria-roledescription]");
   const kinds = await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => figs.map((f) => (f.querySelector(".rbchat-flow") ? "file" : f.querySelector("svg[aria-roledescription]") ? "source" : "none")));
   assert.deepEqual(kinds, ["source", "file", "file"]);
+  const marked = await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => figs.map((f) => f.querySelectorAll(".rbchat-success").length));
+  assert.deepEqual(marked.map((n) => n > 0), [false, true, true], "the path is drawn only where the file is");
   assert.equal(await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => !!figs[0].querySelector(".rbchat-diagram-save")), false, "the oldest offers no file");
   await page.close();
 });

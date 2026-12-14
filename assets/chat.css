@@ -289,6 +289,19 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
 .rbchat-flow svg a.rbchat-flow-named .djs-hit{pointer-events:none}
 .rbchat-flow svg a:hover text,.rbchat-flow svg a:focus-visible text{text-decoration-line:underline}
 .rbchat-flow svg a:focus-visible{outline:2px solid var(--c-mid); outline-offset:2px}
+/* A flow's success path, which chat.js marks after the viewer has drawn (`markSuccess`), in the
+   terminal's green, the green of an answer's rail, read where the picture stands: in the column
+   from the panel, in the dialog from the modal. A page that defines no terminal colors gets the
+   dark theme's green. A line on the path is heavier, and its arrowhead, a copy of its own, takes
+   the green; a task, a sub-process, a call and a gateway take a heavier green border; an event
+   takes the green at its own width, so an end event keeps the heavy border the standard gives
+   it. Lanes, the pool, data, messages and every label keep their look. The viewer writes its
+   colors on each shape, which each rule outweighs with !important, as the link color does. The
+   rules color nothing while the switch in the dialog says off. */
+:root:not([data-chat-success="off"]) .rbchat-flow .djs-connection.rbchat-success > .djs-visual > path{stroke:var(--t-good,#86C79A)!important; stroke-width:3px!important}
+:root:not([data-chat-success="off"]) .rbchat-flow .rbchat-success-marker > *{fill:var(--t-good,#86C79A)!important; stroke:var(--t-good,#86C79A)!important}
+:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success > .djs-visual > :is(rect,polygon){stroke:var(--t-good,#86C79A)!important; stroke-width:2.5px!important}
+:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success > .djs-visual > circle{stroke:var(--t-good,#86C79A)!important}
 /* In the dialog the flow fills the sheet, which its own viewer zooms and pans. */
 .rbchat-flow-box{position:relative; overflow:hidden}
 .rbchat-flow-box .rbchat-flow{height:100%}
