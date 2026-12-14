@@ -297,10 +297,12 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
    takes the green at its own width, so an end event keeps the heavy border the standard gives
    it. Lanes, the pool, data, messages and every label keep their look. The viewer writes its
    colors on each shape, which each rule outweighs with !important, as the link color does. The
-   rules color nothing while the switch in the dialog says off. */
+   rules color nothing while the switch in the dialog says off. Only a shape's first circle is its
+   border: a service task's gear circles, a timer's clock face and a terminate end's inner disc
+   come after it and keep the viewer's look. */
 :root:not([data-chat-success="off"]) .rbchat-flow .djs-connection.rbchat-success > .djs-visual > path{stroke:var(--t-good,#86C79A)!important; stroke-width:3px!important}
 :root:not([data-chat-success="off"]) .rbchat-flow .rbchat-success-marker > *{fill:var(--t-good,#86C79A)!important; stroke:var(--t-good,#86C79A)!important}
-:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success > .djs-visual > :is(rect:first-child,polygon,circle){stroke:var(--t-good,#86C79A)!important}
+:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success > .djs-visual > :is(rect:first-child,polygon,circle:first-child){stroke:var(--t-good,#86C79A)!important}
 :root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success:not(.rbchat-success-call) > .djs-visual > :is(rect:first-child,polygon){stroke-width:2.5px!important}
 /* In the dialog the flow fills the sheet, which its own viewer zooms and pans. */
 .rbchat-flow-box{position:relative; overflow:hidden}
@@ -326,6 +328,9 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
 /* The success switch is one of them, wider for its words, and pressed while the path shows. */
 .rbchat-success-bar .rbchat-success-switch[aria-pressed="true"]{color:var(--t-good,#86C79A); border-color:var(--t-good,#86C79A)}
 .rbchat-success-bar .rbchat-success-switch[hidden]{display:none}
+.rbchat-success-bar .rbchat-success-switch:focus-visible{outline:2px solid var(--c-mid); outline-offset:2px}
+/* The reading line's sentence about the green goes with the green: it is gone while the switch is off. */
+:root[data-chat-success="off"] .rbchat-success-reading{display:none}
 :is(.rbchat-modal-zoom, .rbchat-success-bar) button:hover, :is(.rbchat-modal-zoom, .rbchat-success-bar) button:focus-visible{color:var(--c-mid); border-color:var(--c-mid); outline:none}
 :is(.rbchat-modal-zoom, .rbchat-success-bar) button[data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + .45rem);right:0;z-index:3;
   white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(-2px);transition:opacity .12s ease,transform .12s ease;

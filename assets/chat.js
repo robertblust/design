@@ -1896,7 +1896,10 @@
     var caption = diagramCaption(fig.rbDiagram, langNow());
     fig.querySelector("figcaption span").textContent = caption;
     var reading = fig.querySelector(".rbchat-diagram-reading");
-    if (reading) reading.textContent = shapeWord(s.reading, fig.rbDiagram && fig.rbDiagram.shape) + (fig.rbSuccess ? " " + s.successReading : "");
+    if (reading) {
+      reading.textContent = shapeWord(s.reading, fig.rbDiagram && fig.rbDiagram.shape);
+      if (fig.rbSuccess) { reading.appendChild(document.createTextNode(" ")); reading.appendChild(el("span", "rbchat-success-reading", s.successReading)); }
+    }
     // The control always reads as Expand: what it opens is a dialog now, and the × that
     // closes it lives on the dialog, not here, so the button never toggles.
     b.textContent = "⤢"; b.setAttribute("aria-label", s.expand); b.setAttribute("data-tip", s.expand);
@@ -1940,6 +1943,7 @@
     if (!successSwitch) return;
     var s = strings(langNow()).diagram;
     successSwitch.textContent = s.successSwitch; successSwitch.setAttribute("data-tip", s.successSwitchTip + " \u00b7 s");
+    successSwitch.setAttribute("aria-label", s.successSwitch); successSwitch.setAttribute("aria-keyshortcuts", "s");
   }
   function successControls(){
     if (successBar) return successBar;

@@ -857,6 +857,33 @@ test("a flow without a path, or drawn from its source, shows none", async () => 
   await page.close();
 });
 
+test("a marked service task's gear keeps the viewer's look, and an event's border is green", async () => {
+  const d = PICTURES["steps-file"], xml = d.xml, at = pathElements();
+  const id = named(xml, "Run the suite");
+  assert.ok(xml.includes(`<serviceTask id="${id}"`) && SUCCESS.includes(id), "a service task on the path");
+  const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await expanded(page);
+  const look = await page.$eval(DIALOG, (box, [id, ev]) => {
+    const g = (x) => [...box.querySelectorAll(".djs-element[data-element-id]")].find((e) => e.getAttribute("data-element-id") === x);
+    const probe = document.createElement("span");
+    box.appendChild(probe);
+    probe.style.color = getComputedStyle(box).getPropertyValue("--t-good").trim() || "#86C79A";
+    const green = getComputedStyle(probe).color;
+    probe.remove();
+    const visual = g(id).querySelector(":scope > .djs-visual");
+    const gears = [...visual.children].filter((c) => c.tagName === "circle").map((c) => getComputedStyle(c).stroke);
+    const rect = getComputedStyle(visual.querySelector(":scope > rect:first-child"));
+    const border = getComputedStyle(g(ev).querySelector(":scope > .djs-visual > circle:first-child")).stroke;
+    return { green, gears, rect: { stroke: rect.stroke, width: rect.strokeWidth }, border };
+  }, [id, at.end]);
+  assert.ok(look.gears.length > 0, "the task draws gear circles");
+  for (const g of look.gears) assert.notEqual(g, look.green, `a gear circle keeps the viewer's look ${JSON.stringify(look)}`);
+  assert.deepEqual(look.rect, { stroke: look.green, width: "2.5px" }, "its border is green");
+  assert.equal(look.border, look.green, "an event's border circle is green");
+  await page.close();
+});
+
 test("a theme change draws the path again in the other green", async () => {
   const d = PICTURES["steps-file"], at = pathElements();
   for (const open of [false, true]) {
@@ -872,6 +899,10 @@ test("a theme change draws the path again in the other green", async () => {
     await page.waitForFunction((root) => { const f = document.querySelector(`${root} .rbchat-flow:not(.rbchat-flow-next)`); return f && !f.rbOld && f.querySelector("a.bjs-powered-by"); }, root);
     const light = await pathLook(page, root, at);
     assertGreen(light, `${where}, light`);
+    if (open) {
+      assert.equal(await page.$eval(SWITCH, (b) => b.offsetParent !== null), true, "the switch is still visible after the redraw");
+      assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "true", "and still pressed");
+    }
     assert.notEqual(light.green, dark.green, `${where}: the other theme's green`);
     await page.close();
   }
@@ -899,6 +930,13 @@ test("the reading line says what the green is", async () => {
     await flown(page);
     await page.waitForFunction((s) => document.querySelector(".rbchat-diagram-reading").textContent.endsWith(s), GREEN_SENTENCE);
     assert.ok((await reading(page)).startsWith("Read it left to right."), "after the shape's own sentence");
+    // The sentence describes a green line, so it shows only while the line does.
+    const shown = () => page.$eval(".rbchat-success-reading", (s) => getComputedStyle(s).display !== "none");
+    assert.equal(await shown(), true, "shown while the path shows");
+    await page.evaluate(() => document.documentElement.setAttribute("data-chat-success", "off"));
+    assert.equal(await shown(), false, "hidden while the switch is off");
+    await page.evaluate(() => document.documentElement.removeAttribute("data-chat-success"));
+    assert.equal(await shown(), true, "shown again when it is on");
     await page.close();
   }
   for (const [name, d, drawn] of [["a flow with no path", bare, flown], ["a flow from its source", PICTURES.steps, (p) => p.waitForSelector(".rbchat-diagram-box svg a")]]) {
@@ -956,6 +994,31 @@ test("the dialog's switch turns the success path off and on, and is kept", async
   assert.equal(await attr(page), null, "s turns it on");
   assert.equal(await keptKey(page), null);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the switch is named by its word alone and offers its key", async () => {
+  for (const [lang, word] of [["en", "Success path"], ["de", "Erfolgspfad"]]) {
+    const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    await page.evaluate((l) => document.documentElement.setAttribute("lang", l), lang);
+    await expanded(page);
+    assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-label")), word, `${lang}: the name is the word alone`);
+    assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-keyshortcuts")), "s", `${lang}: the key`);
+    await page.close();
+  }
+});
+
+test("a focused switch shows a focus ring", async () => {
+  const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await expanded(page);
+  assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "true");
+  await page.focus(SWITCH);
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.$eval(SWITCH, (b) => b === document.activeElement && b.matches(":focus-visible")), true, "focused by keyboard");
+  assert.equal(await page.$eval(SWITCH, (b) => getComputedStyle(b).outlineStyle), "solid");
   await page.close();
 });
 
