@@ -1463,6 +1463,8 @@
       var e = typeof id === "string" ? drawn.get(id) : null, g = e && drawn.getGraphics(e);
       if (!g) return;
       g.classList.add("rbchat-success");
+      // A call's border is heavier than a task's, which the path's own width would thin.
+      if (e.businessObject && e.businessObject.$type === "bpmn:CallActivity") g.classList.add("rbchat-success-call");
       marked = true;
       var line = g.querySelector(":scope > .djs-visual > path"), to = line && /url\(\s*["']?#([^"')]+)/.exec(line.style.markerEnd || "");
       var svg = to && g.ownerSVGElement, marker = svg && [].filter.call(svg.querySelectorAll("marker"), function(m){ return m.id === to[1]; })[0];

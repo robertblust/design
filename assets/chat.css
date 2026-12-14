@@ -300,8 +300,8 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
    rules color nothing while the switch in the dialog says off. */
 :root:not([data-chat-success="off"]) .rbchat-flow .djs-connection.rbchat-success > .djs-visual > path{stroke:var(--t-good,#86C79A)!important; stroke-width:3px!important}
 :root:not([data-chat-success="off"]) .rbchat-flow .rbchat-success-marker > *{fill:var(--t-good,#86C79A)!important; stroke:var(--t-good,#86C79A)!important}
-:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success > .djs-visual > :is(rect,polygon){stroke:var(--t-good,#86C79A)!important; stroke-width:2.5px!important}
-:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success > .djs-visual > circle{stroke:var(--t-good,#86C79A)!important}
+:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success > .djs-visual > :is(rect:first-child,polygon,circle){stroke:var(--t-good,#86C79A)!important}
+:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success:not(.rbchat-success-call) > .djs-visual > :is(rect:first-child,polygon){stroke-width:2.5px!important}
 /* In the dialog the flow fills the sheet, which its own viewer zooms and pans. */
 .rbchat-flow-box{position:relative; overflow:hidden}
 .rbchat-flow-box .rbchat-flow{height:100%}

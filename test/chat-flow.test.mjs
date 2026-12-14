@@ -788,6 +788,49 @@ test("a flow's success path is green in the column and in the dialog", async () 
   }
 });
 
+// A call and a collapsed sub-process on the path, made in memory from two of the file's tasks: the
+// answer's xml is edited and its ids stay, so `success.elements` still names them.
+test("a call on the path keeps its heavy border, a collapsed sub-process its marker", async () => {
+  const d = PICTURES["steps-file"], xml = d.xml, call = named(xml, "Write the change"), sub = named(xml, "Review the change"), plain = named(xml, "Write the draft page");
+  assert.ok(SUCCESS.includes(call) && SUCCESS.includes(sub) && SUCCESS.includes(plain), "the three are on the path");
+  const task = (id) => xml.match(new RegExp(`<task id="${id}"[\\s\\S]*?</task>`))[0];
+  const edited = xml
+    .replace(task(call), task(call).replace("<task ", "<callActivity ").replace("</task>", "</callActivity>"))
+    .replace(task(sub), task(sub).replace("<task ", "<subProcess ").replace("</task>", "</subProcess>"))
+    .replace(new RegExp(`(<[\\w:]*Shape id="${sub}_di" bpmnElement="${sub}")`), '$1 isExpanded="false"');
+  assert.notEqual(edited, xml);
+  const look = (page, root) => page.$eval(root, (box, { call, sub, plain }) => {
+    const drawing = box.querySelector(".rbchat-flow:not(.rbchat-flow-next)");
+    const visual = (id) => [...drawing.querySelectorAll(".djs-element[data-element-id]")].find((x) => x.getAttribute("data-element-id") === id).querySelector(":scope > .djs-visual");
+    const read = (r) => { const cs = getComputedStyle(r); return { stroke: cs.stroke, width: cs.strokeWidth }; };
+    const probe = document.createElement("span");
+    box.appendChild(probe);
+    probe.style.color = getComputedStyle(box).getPropertyValue("--t-good").trim() || "#86C79A";
+    const green = getComputedStyle(probe).color;
+    probe.remove();
+    const rects = (id) => [...visual(id).querySelectorAll("rect")];
+    const subRects = rects(sub);
+    return { green, call: read(visual(call).querySelector(":scope > rect")), plain: read(visual(plain).querySelector(":scope > rect")), sub: read(subRects[0]),
+      marker: subRects.length > 1 ? read(subRects[1]) : null, markerOwn: subRects.length > 1 ? subRects[1].style.cssText : null, rects: subRects.length };
+  }, { call, sub, plain });
+  const check = (l, where) => {
+    const s = JSON.stringify(l);
+    assert.deepEqual(l.call, { stroke: l.green, width: "5px" }, `${where}: a call on the path is green at its own width ${s}`);
+    assert.deepEqual(l.plain, { stroke: l.green, width: "2.5px" }, `${where}: a task on the path is 2.5px ${s}`);
+    assert.deepEqual(l.sub, { stroke: l.green, width: "2.5px" }, `${where}: the sub-process border is green at 2.5px ${s}`);
+    assert.equal(l.rects, 2, `${where}: the sub-process draws its border and its marker box ${s}`);
+    assert.notEqual(l.marker.stroke, l.green, `${where}: the marker box is not green ${s}`);
+    assert.notEqual(l.marker.width, "2.5px", `${where}: the marker box keeps the viewer's width ${s}`);
+  };
+  const { page, errors } = await asked([["diagram", { ...d, xml: edited }], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  check(await look(page, COLUMN), "the column");
+  await expanded(page);
+  check(await look(page, DIALOG), "the dialog");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("a flow without a path, or drawn from its source, shows none", async () => {
   const { success, ...bare } = PICTURES["steps-file"];
   assert.ok(success.elements.length > 0);
@@ -903,8 +946,8 @@ test("the dialog's switch turns the success path off and on, and is kept", async
   await page.click(SWITCH);
   assert.equal(await attr(page), null, "a second click turns it on");
   assert.equal(await keptKey(page), null, "and removes the key");
-  assertGreen(await pathLook(page, DIALOG, at), "on page, the dialog");
-  assertGreen(await pathLook(page, COLUMN, at), "on page, the column");
+  assertGreen(await pathLook(page, DIALOG, at), "on again, the dialog");
+  assertGreen(await pathLook(page, COLUMN, at), "on again, the column");
   // The key does the same.
   await page.keyboard.press("s");
   assert.equal(await attr(page), "off", "s turns it off");
