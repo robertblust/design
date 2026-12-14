@@ -1021,6 +1021,58 @@ test("a hand stands only over a link of a flow, in the column and in the dialog"
   await big.close();
 });
 
+// The library's logo is a link to the library's notice: a hand over it, and a press opens the
+// notice where the visitor can reach it, over the column and over the dialog, which leaves the
+// rest of the page inert. The notice's own link opens bpmn.io, its backdrop closes it and leaves
+// the dialog open, and the logo opens it again. Read at the logo's middle, which is its svg.
+const logoPoint = (page, root) => page.$eval(root, (r) => {
+  const a = r.querySelector(".rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by");
+  a.scrollIntoView({ block: "center" });
+  const b = a.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, hit = document.elementFromPoint(x, y);
+  return { x, y, inLogo: a.contains(hit), cursor: getComputedStyle(hit).cursor };
+});
+// Whether the notice is open and on top: what lies under the middle of its box is the notice.
+const noticeOnTop = (page) => page.evaluate(() => {
+  const n = document.querySelector(".bjs-powered-by-lightbox .notice");
+  if (!n) return false;
+  const b = n.getBoundingClientRect();
+  return n.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+});
+test("the logo shows a hand and opens the library's notice, in the column and in the dialog", async () => {
+  const d = PICTURES["steps-file"];
+  for (const theme of ["dark", "light"]) {
+    const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 }, theme });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await flown(page);
+    const column = await logoPoint(page, ".rbchat-assistant .rbchat-diagram");
+    assert.deepEqual([column.inLogo, column.cursor], [true, "pointer"], `${theme}: a hand over the logo in the column`);
+    await page.mouse.click(column.x, column.y);
+    assert.ok(await noticeOnTop(page), `${theme}: the notice opens over the column`);
+    await page.mouse.click(10, 10);
+    assert.equal(await page.$$eval(".bjs-powered-by-lightbox", (els) => els.length), 0, `${theme}: its backdrop closes it`);
+    await expanded(page);
+    const dialog = await logoPoint(page, DIALOG);
+    assert.deepEqual([dialog.inLogo, dialog.cursor], [true, "pointer"], `${theme}: a hand over the logo in the dialog`);
+    await page.mouse.click(dialog.x, dialog.y);
+    assert.ok(await noticeOnTop(page), `${theme}: the notice opens over the dialog`);
+    assert.equal(await page.$eval(".bjs-powered-by-lightbox .notice", (n) => getComputedStyle(n).color), "rgb(22, 24, 29)", `${theme}: its words in the light theme's ink`);
+    await page.context().route(/^https:\/\/bpmn\.io\//, (r) => r.fulfill({ body: "bpmn.io" }));
+    const opened = page.context().waitForEvent("page");
+    await page.click(".bjs-powered-by-lightbox .notice span a");
+    const tab = await opened;
+    assert.equal(tab.url(), "https://bpmn.io/", `${theme}: the notice's link opens bpmn.io`);
+    await tab.close();
+    await page.mouse.click(10, 10);
+    assert.equal(await page.$$eval(".bjs-powered-by-lightbox", (els) => els.length), 0, `${theme}: its backdrop closes it in the dialog`);
+    assert.equal(await page.$$eval("dialog.rbmodal[open]", (els) => els.length), 1, `${theme}: and the dialog stays open`);
+    await page.mouse.click(dialog.x, dialog.y);
+    assert.ok(await noticeOnTop(page), `${theme}: the logo opens it again`);
+    assert.deepEqual(errors, [], `${theme}: no error on the page`);
+    await page.close();
+  }
+});
+
 test("a Mermaid picture shows a hand only over a link, in the column and in the dialog", async () => {
   const p = PICTURES.process, n = p.nodes[0];
   const { page } = await asked([["diagram", p], ["text", { text: "Delivery runs in three phases." }]], { viewport: { width: 1280, height: 900 } });
