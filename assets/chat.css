@@ -289,6 +289,21 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
 .rbchat-flow svg a.rbchat-flow-named .djs-hit{pointer-events:none}
 .rbchat-flow svg a:hover text,.rbchat-flow svg a:focus-visible text{text-decoration-line:underline}
 .rbchat-flow svg a:focus-visible{outline:2px solid var(--c-mid); outline-offset:2px}
+/* A flow's success path, which chat.js marks after the viewer has drawn (`markSuccess`), in the
+   terminal's green, the green of an answer's rail, read where the picture stands: in the column
+   from the panel, in the dialog from the modal. A page that defines no terminal colors gets the
+   dark theme's green. A line on the path is heavier, and its arrowhead, a copy of its own, takes
+   the green; a task, a sub-process, a call and a gateway take a heavier green border; an event
+   takes the green at its own width, so an end event keeps the heavy border the standard gives
+   it. Lanes, the pool, data, messages and every label keep their look. The viewer writes its
+   colors on each shape, which each rule outweighs with !important, as the link color does. The
+   rules color nothing while the switch in the dialog says off. Only a shape's first circle is its
+   border: a service task's gear circles, a timer's clock face and a terminate end's inner disc
+   come after it and keep the viewer's look. */
+:root:not([data-chat-success="off"]) .rbchat-flow .djs-connection.rbchat-success > .djs-visual > path{stroke:var(--t-good,#86C79A)!important; stroke-width:3px!important}
+:root:not([data-chat-success="off"]) .rbchat-flow .rbchat-success-marker > *{fill:var(--t-good,#86C79A)!important; stroke:var(--t-good,#86C79A)!important}
+:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success > .djs-visual > :is(rect:first-child,polygon,circle:first-child){stroke:var(--t-good,#86C79A)!important}
+:root:not([data-chat-success="off"]) .rbchat-flow .djs-shape.rbchat-success:not(.rbchat-success-call) > .djs-visual > :is(rect:first-child,polygon){stroke-width:2.5px!important}
 /* In the dialog the flow fills the sheet, which its own viewer zooms and pans. */
 .rbchat-flow-box{position:relative; overflow:hidden}
 .rbchat-flow-box .rbchat-flow{height:100%}
@@ -306,18 +321,24 @@ figure.rbchat-diagram[data-diagram]{border-top:0;padding-top:0;margin:1.1rem 0 1
    the zoom controls in the modal's head, and its box filling the modal's body. */
 /* −, + and Fit: quiet until pointed at, as the modal's × is, with an edge so three read as a
    group, each with a note naming its key, drawn here because card.js is not on every page. */
-.rbchat-modal-zoom{flex:0 0 auto; display:flex; gap:.3rem}
-.rbchat-modal-zoom button{position:relative; min-width:2rem; height:2rem; padding:0 .55rem;
+:is(.rbchat-modal-zoom, .rbchat-success-bar){flex:0 0 auto; display:flex; gap:.3rem}
+:is(.rbchat-modal-zoom, .rbchat-success-bar) button{position:relative; min-width:2rem; height:2rem; padding:0 .55rem;
   font:inherit; font-size:.9rem; line-height:1; background:none; border:1px solid var(--rule);
   border-radius:6px; color:var(--dim); cursor:pointer}
-.rbchat-modal-zoom button:hover, .rbchat-modal-zoom button:focus-visible{color:var(--c-mid); border-color:var(--c-mid); outline:none}
-.rbchat-modal-zoom button[data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + .45rem);right:0;z-index:3;
+/* The success switch is one of them, wider for its words, and pressed while the path shows. */
+.rbchat-success-bar .rbchat-success-switch[aria-pressed="true"]{color:var(--t-good,#86C79A); border-color:var(--t-good,#86C79A)}
+.rbchat-success-bar .rbchat-success-switch[hidden]{display:none}
+.rbchat-success-bar .rbchat-success-switch:focus-visible{outline:2px solid var(--c-mid); outline-offset:2px}
+/* The reading line's sentence about the green goes with the green: it is gone while the switch is off. */
+:root[data-chat-success="off"] .rbchat-success-reading{display:none}
+:is(.rbchat-modal-zoom, .rbchat-success-bar) button:hover, :is(.rbchat-modal-zoom, .rbchat-success-bar) button:focus-visible{color:var(--c-mid); border-color:var(--c-mid); outline:none}
+:is(.rbchat-modal-zoom, .rbchat-success-bar) button[data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + .45rem);right:0;z-index:3;
   white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(-2px);transition:opacity .12s ease,transform .12s ease;
   background:var(--raise);border:1px solid var(--rule);border-radius:6px;padding:.42rem .62rem;
   box-shadow:0 6px 18px var(--deck-drop);font-family:inherit;font-size:.8rem;font-weight:400;line-height:1.35;letter-spacing:0;color:var(--ink)}
-.rbchat-modal-zoom button:hover::after,.rbchat-modal-zoom button:focus-visible::after{opacity:1;transform:none}
-@media (hover:none){.rbchat-modal-zoom button[data-tip]::after{display:none}}
-@media (prefers-reduced-motion:reduce){.rbchat-modal-zoom button[data-tip]::after{transition:none}}
+:is(.rbchat-modal-zoom, .rbchat-success-bar) button:hover::after,:is(.rbchat-modal-zoom, .rbchat-success-bar) button:focus-visible::after{opacity:1;transform:none}
+@media (hover:none){:is(.rbchat-modal-zoom, .rbchat-success-bar) button[data-tip]::after{display:none}}
+@media (prefers-reduced-motion:reduce){:is(.rbchat-modal-zoom, .rbchat-success-bar) button[data-tip]::after{transition:none}}
 /* The box takes whatever the head leaves, inset as the model page's stage is. In the modal it is
    a viewport the picture is moved in by chat.js's zoom, not a box that scrolls: the browser's
    own scrolling and pinching would fight the gestures. A hand stands only over a link, in every

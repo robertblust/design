@@ -7,12 +7,12 @@
 // policy reports here is the viewer's and never the page's.
 //
 // test/fixtures/flows/ holds two of the kept files of the meta-model's example at its release
-// v0.103.0, copied byte for byte from its verify/fixtures/flows/.
+// v0.104.0, copied byte for byte from its verify/fixtures/flows/.
 //
 // Then the widget drawing with it: a page carrying chat.js, served with a chat endpoint that
 // answers from a script, as test/chat-diagram.test.mjs serves it. Its pictures are the MCP
-// server's own answers at its release v0.80.0, the `steps` shape over the meta-model's example
-// at v0.103.0, which that release pins: `steps-file` is Build a change asked for with its file,
+// server's own answers at its release v0.81.0, the `steps` shape over the meta-model's example
+// at v0.104.0, which that release pins: `steps-file` is Build a change asked for with its file,
 // and `steps` is Credit a charge asked for without one. They stand in test/fixtures/diagrams.json
 // in the file's own form, the answer as the server gives it but for the model it names.
 import { test, before, after, afterEach } from "node:test";
@@ -154,8 +154,9 @@ async function asked(events, { viewer = true, viewport, theme = "dark", hold = n
   state.hold = hold;
   state.queue = null;
   const page = await browser.newPage({ ...(viewport ? { viewport } : {}), ...(touch ? { hasTouch: true } : {}) });
-  const requests = [];
+  const requests = [], errors = [];
   page.on("request", (r) => requests.push(r.url()));
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base + "/widget");
   await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
   if (scale) await page.addStyleTag({ content: `.rbchat-log{transform:scale(${scale});transform-origin:0 0}` });
@@ -163,7 +164,7 @@ async function asked(events, { viewer = true, viewport, theme = "dark", hold = n
   await page.fill(".rbchat-form textarea", "show me");
   await page.press(".rbchat-form textarea", "Enter");
   await page.waitForSelector(".rbchat-assistant[aria-live]");
-  return { page, requests };
+  return { page, requests, errors };
 }
 // A flow drawn and fitted: the viewer's own logo is in the figure's box, and the box has its height.
 const FLOWN = ".rbchat-diagram-box .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by";
@@ -279,7 +280,8 @@ const strokeAndToken = (page, step) => page.$eval(".rbchat-diagram-box", (box, s
 
 test("a theme switch recolors a flow", async () => {
   const d = PICTURES["steps-file"];
-  const step = d.elements.find((e) => e.element.startsWith("Step_") && d.xml.includes(`<task id="${e.element}"`)).element;
+  // A task off the success path, which keeps the viewer's line.
+  const step = d.elements.find((e) => e.element.startsWith("Step_") && d.xml.includes(`<task id="${e.element}"`) && !d.success.elements.includes(e.element)).element;
   const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { theme: "light", viewport: { width: 1280, height: 900 } });
   await flown(page);
   const light = await strokeAndToken(page, step);
@@ -713,6 +715,406 @@ test("a theme switch keeps the keys' focus on the same element in the dialog", a
   await page.close();
 });
 
+// ─── The success path ──────────────────────────────────────────────────────────────────────
+
+// The answer names its success path by the file's ids, nodes and lines; drawn from the file,
+// each is marked green. The green is the terminal's `--t-good` where the picture stands, or the
+// dark theme's where a page defines none, as chat.css falls back to it.
+const SUCCESS = PICTURES["steps-file"].success.elements;
+const GREEN_SENTENCE = "A green line runs the shortest way to an end where the flow does what it is for.";
+const COLUMN = ".rbchat-assistant .rbchat-diagram-box";
+// An element of the flow's file by its name, and the line from one element into another.
+const named = (xml, name) => xml.match(new RegExp(`<\\w+ id="([^"]+)" name="${name}"`))[1];
+const lineInto = (xml, into, from) => [...xml.matchAll(/<sequenceFlow id="([^"]+)"[^>]*?sourceRef="([^"]+)" targetRef="([^"]+)"/g)].find((m) => m[3] === into && m[2].includes(from.replace(/^Step_/, "")))[1];
+// What is marked in the drawing under `root`, and how three of its elements and one line off the
+// path look there, as the browser computes them; the green and the gray read where the box stands.
+const pathLook = (page, root, at) => page.$eval(root, (box, at) => {
+  const drawing = box.querySelector(".rbchat-flow:not(.rbchat-flow-next)");
+  const probe = document.createElement("span");
+  box.appendChild(probe);
+  const color = (token, fallback) => { probe.style.color = getComputedStyle(box).getPropertyValue(token).trim() || fallback; return getComputedStyle(probe).color; };
+  const green = color("--t-good", "#86C79A"), gray = color("--dim", "");
+  probe.remove();
+  const g = (id) => [...drawing.querySelectorAll(".djs-element[data-element-id]")].find((x) => x.getAttribute("data-element-id") === id);
+  const line = (id) => {
+    const p = g(id).querySelector(":scope > .djs-visual > path"), cs = getComputedStyle(p), m = /#([^"')]+)/.exec(cs.markerEnd);
+    const head = m && drawing.querySelector(`marker[id="${CSS.escape(m[1])}"] > *`);
+    return { stroke: cs.stroke, width: cs.strokeWidth, head: head ? getComputedStyle(head).fill : null };
+  };
+  const shape = (id, tag) => { const s = g(id).querySelector(`:scope > .djs-visual > ${tag}`), cs = getComputedStyle(s); return { stroke: cs.stroke, width: cs.strokeWidth, own: s.style.strokeWidth }; };
+  return {
+    green, gray,
+    marked: [...drawing.querySelectorAll(".djs-element.rbchat-success")].map((x) => x.getAttribute("data-element-id")).sort(),
+    line: line(at.line), task: shape(at.task, "rect"), gateway: shape(at.gateway, "polygon"), end: shape(at.end, "circle"), off: line(at.off),
+  };
+}, at);
+// The elements the look is read from, by their names and their places on the path.
+function pathElements() {
+  const xml = PICTURES["steps-file"].xml, review = named(xml, "Review the change");
+  return {
+    line: SUCCESS.find((id) => id.startsWith("Sequence_")),
+    task: named(xml, "Write the change"),
+    gateway: SUCCESS.find((id) => id.startsWith("Gateway_")),
+    end: named(xml, "Change handed to release"),
+    off: lineInto(xml, named(xml, "Fix the findings"), review),
+  };
+}
+function assertGreen(look, where) {
+  const s = JSON.stringify(look);
+  assert.deepEqual(look.marked, [...SUCCESS].sort(), `${where}: every id on the path is marked, and nothing else`);
+  assert.notEqual(look.green, look.gray, `${where}: the green is not the line's gray ${s}`);
+  assert.deepEqual(look.line, { stroke: look.green, width: "3px", head: look.green }, `${where}: a line on the path, its arrowhead with it`);
+  assert.deepEqual({ stroke: look.task.stroke, width: look.task.width }, { stroke: look.green, width: "2.5px" }, `${where}: a task on the path`);
+  assert.deepEqual({ stroke: look.gateway.stroke, width: look.gateway.width }, { stroke: look.green, width: "2.5px" }, `${where}: a gateway on the path`);
+  assert.deepEqual({ stroke: look.end.stroke, width: look.end.width }, { stroke: look.green, width: look.end.own }, `${where}: the end event keeps its own width`);
+  assert.notEqual(look.end.own, "2.5px", `${where}: the end event's own border is the heavy one`);
+  assert.deepEqual(look.off, { stroke: look.gray, width: "2px", head: look.gray }, `${where}: the line to Fix the findings keeps the viewer's gray`);
+}
+
+test("a flow's success path is green in the column and in the dialog", async () => {
+  const d = PICTURES["steps-file"], at = pathElements();
+  assert.ok(SUCCESS.includes(at.task) && SUCCESS.includes(at.end) && SUCCESS.includes(at.gateway) && !SUCCESS.includes(at.off), "the fixture's path runs as the test reads it");
+  for (const theme of ["dark", "light"]) {
+    const { page, errors } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { theme, viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    assertGreen(await pathLook(page, COLUMN, at), `${theme}, the column`);
+    await expanded(page);
+    assertGreen(await pathLook(page, DIALOG, at), `${theme}, the dialog`);
+    // Each drawing points its lines at arrowheads of its own.
+    const ids = await page.$$eval(".rbchat-success-marker", (els) => els.map((m) => m.id));
+    assert.equal(new Set(ids).size, ids.length, `${theme}: no two copies share an id`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+// A call and a collapsed sub-process on the path, made in memory from two of the file's tasks: the
+// answer's xml is edited and its ids stay, so `success.elements` still names them.
+test("a call on the path keeps its heavy border, a collapsed sub-process its marker", async () => {
+  const d = PICTURES["steps-file"], xml = d.xml, call = named(xml, "Write the change"), sub = named(xml, "Review the change"), plain = named(xml, "Write the draft page");
+  assert.ok(SUCCESS.includes(call) && SUCCESS.includes(sub) && SUCCESS.includes(plain), "the three are on the path");
+  const task = (id) => xml.match(new RegExp(`<task id="${id}"[\\s\\S]*?</task>`))[0];
+  const edited = xml
+    .replace(task(call), task(call).replace("<task ", "<callActivity ").replace("</task>", "</callActivity>"))
+    .replace(task(sub), task(sub).replace("<task ", "<subProcess ").replace("</task>", "</subProcess>"))
+    .replace(new RegExp(`(<[\\w:]*Shape id="${sub}_di" bpmnElement="${sub}")`), '$1 isExpanded="false"');
+  assert.notEqual(edited, xml);
+  const look = (page, root) => page.$eval(root, (box, { call, sub, plain }) => {
+    const drawing = box.querySelector(".rbchat-flow:not(.rbchat-flow-next)");
+    const visual = (id) => [...drawing.querySelectorAll(".djs-element[data-element-id]")].find((x) => x.getAttribute("data-element-id") === id).querySelector(":scope > .djs-visual");
+    const read = (r) => { const cs = getComputedStyle(r); return { stroke: cs.stroke, width: cs.strokeWidth }; };
+    const probe = document.createElement("span");
+    box.appendChild(probe);
+    probe.style.color = getComputedStyle(box).getPropertyValue("--t-good").trim() || "#86C79A";
+    const green = getComputedStyle(probe).color;
+    probe.remove();
+    const rects = (id) => [...visual(id).querySelectorAll("rect")];
+    const subRects = rects(sub);
+    return { green, call: read(visual(call).querySelector(":scope > rect")), plain: read(visual(plain).querySelector(":scope > rect")), sub: read(subRects[0]),
+      marker: subRects.length > 1 ? read(subRects[1]) : null, markerOwn: subRects.length > 1 ? subRects[1].style.cssText : null, rects: subRects.length };
+  }, { call, sub, plain });
+  const check = (l, where) => {
+    const s = JSON.stringify(l);
+    assert.deepEqual(l.call, { stroke: l.green, width: "5px" }, `${where}: a call on the path is green at its own width ${s}`);
+    assert.deepEqual(l.plain, { stroke: l.green, width: "2.5px" }, `${where}: a task on the path is 2.5px ${s}`);
+    assert.deepEqual(l.sub, { stroke: l.green, width: "2.5px" }, `${where}: the sub-process border is green at 2.5px ${s}`);
+    assert.equal(l.rects, 2, `${where}: the sub-process draws its border and its marker box ${s}`);
+    assert.notEqual(l.marker.stroke, l.green, `${where}: the marker box is not green ${s}`);
+    assert.notEqual(l.marker.width, "2.5px", `${where}: the marker box keeps the viewer's width ${s}`);
+  };
+  const { page, errors } = await asked([["diagram", { ...d, xml: edited }], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  check(await look(page, COLUMN), "the column");
+  await expanded(page);
+  check(await look(page, DIALOG), "the dialog");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("a flow without a path, or drawn from its source, shows none", async () => {
+  const { success, ...bare } = PICTURES["steps-file"];
+  assert.ok(success.elements.length > 0);
+  const cases = [
+    ["a path with no elements", { ...bare, success: { ways: [], elements: [] } }],
+    ["no success at all", bare],
+    ["elements the file lacks", { ...bare, success: { ways: success.ways, elements: ["Step_none", "Sequence_Step_none_Step_none"] } }],
+    ["a success that is no object", { ...bare, success: "every way" }],
+  ];
+  for (const [name, d] of cases) {
+    const { page, errors } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    assert.equal(await page.$$eval(".rbchat-success, .rbchat-success-marker", (els) => els.length), 0, `${name}: nothing marked in the column`);
+    await expanded(page);
+    assert.equal(await page.$$eval(".rbchat-success, .rbchat-success-marker", (els) => els.length), 0, `${name}: nothing marked in the dialog`);
+    assert.deepEqual(errors, [], name);
+    await page.close();
+  }
+  // A flow with no file is drawn from its source, which holds no ids to mark.
+  const { page, errors, requests } = await asked([["diagram", PICTURES.steps], ["text", { text: "Credit a charge." }]]);
+  await drawnFromSource(page, PICTURES.steps, requests);
+  assert.equal(await page.$$eval(".rbchat-success, .rbchat-success-marker", (els) => els.length), 0, "nothing marked in a picture from its source");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("a marked service task's gear keeps the viewer's look, and an event's border is green", async () => {
+  const d = PICTURES["steps-file"], xml = d.xml, at = pathElements();
+  const id = named(xml, "Run the suite");
+  assert.ok(xml.includes(`<serviceTask id="${id}"`) && SUCCESS.includes(id), "a service task on the path");
+  const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await expanded(page);
+  const look = await page.$eval(DIALOG, (box, [id, ev]) => {
+    const g = (x) => [...box.querySelectorAll(".djs-element[data-element-id]")].find((e) => e.getAttribute("data-element-id") === x);
+    const probe = document.createElement("span");
+    box.appendChild(probe);
+    probe.style.color = getComputedStyle(box).getPropertyValue("--t-good").trim() || "#86C79A";
+    const green = getComputedStyle(probe).color;
+    probe.remove();
+    const visual = g(id).querySelector(":scope > .djs-visual");
+    const gears = [...visual.children].filter((c) => c.tagName === "circle").map((c) => getComputedStyle(c).stroke);
+    const rect = getComputedStyle(visual.querySelector(":scope > rect:first-child"));
+    const border = getComputedStyle(g(ev).querySelector(":scope > .djs-visual > circle:first-child")).stroke;
+    return { green, gears, rect: { stroke: rect.stroke, width: rect.strokeWidth }, border };
+  }, [id, at.end]);
+  assert.ok(look.gears.length > 0, "the task draws gear circles");
+  for (const g of look.gears) assert.notEqual(g, look.green, `a gear circle keeps the viewer's look ${JSON.stringify(look)}`);
+  assert.deepEqual(look.rect, { stroke: look.green, width: "2.5px" }, "its border is green");
+  assert.equal(look.border, look.green, "an event's border circle is green");
+  await page.close();
+});
+
+test("a theme change draws the path again in the other green", async () => {
+  const d = PICTURES["steps-file"], at = pathElements();
+  for (const open of [false, true]) {
+    const { page } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { theme: "dark", viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    if (open) await expanded(page);
+    const root = open ? DIALOG : COLUMN, where = open ? "the dialog" : "the column";
+    const dark = await pathLook(page, root, at);
+    assertGreen(dark, `${where}, dark`);
+    await page.$eval(root, (box) => { box.querySelector(".rbchat-flow:not(.rbchat-flow-next)").rbOld = true; });
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+    // The drawing that replaces the old one is whole before it shows.
+    await page.waitForFunction((root) => { const f = document.querySelector(`${root} .rbchat-flow:not(.rbchat-flow-next)`); return f && !f.rbOld && f.querySelector("a.bjs-powered-by"); }, root);
+    const light = await pathLook(page, root, at);
+    assertGreen(light, `${where}, light`);
+    if (open) {
+      assert.equal(await page.$eval(SWITCH, (b) => b.offsetParent !== null), true, "the switch is still visible after the redraw");
+      assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "true", "and still pressed");
+    }
+    assert.notEqual(light.green, dark.green, `${where}: the other theme's green`);
+    await page.close();
+  }
+});
+
+test("a file given up takes its path's ids with it", async () => {
+  const { page } = await asked([["text", { text: "Nothing drawn." }]]);
+  const kept = await page.evaluate((d) => {
+    const turns = [{ role: "assistant", content: "x", diagrams: [d] }];
+    const gave = window.rbChat.giveUpFile(turns);
+    return { gave, copy: turns[0].diagrams[0], event: d };
+  }, PICTURES["steps-file"]);
+  assert.equal(kept.gave, true);
+  assert.deepEqual(kept.copy.success, { ways: PICTURES["steps-file"].success.ways }, "the copy keeps the ways and no ids");
+  assert.deepEqual(kept.event.success, PICTURES["steps-file"].success, "the event the figure drew from keeps its path");
+  await page.close();
+});
+
+test("the reading line says what the green is", async () => {
+  const { success, ...bare } = PICTURES["steps-file"];
+  assert.ok(success);
+  const reading = (page) => page.$eval(".rbchat-diagram-reading", (p) => p.textContent);
+  {
+    const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]]);
+    await flown(page);
+    await page.waitForFunction((s) => document.querySelector(".rbchat-diagram-reading").textContent.endsWith(s), GREEN_SENTENCE);
+    assert.ok((await reading(page)).startsWith("Read it left to right."), "after the shape's own sentence");
+    // The sentence describes a green line, so it shows only while the line does.
+    const shown = () => page.$eval(".rbchat-success-reading", (s) => getComputedStyle(s).display !== "none");
+    assert.equal(await shown(), true, "shown while the path shows");
+    await page.evaluate(() => document.documentElement.setAttribute("data-chat-success", "off"));
+    assert.equal(await shown(), false, "hidden while the switch is off");
+    await page.evaluate(() => document.documentElement.removeAttribute("data-chat-success"));
+    assert.equal(await shown(), true, "shown again when it is on");
+    await page.close();
+  }
+  for (const [name, d, drawn] of [["a flow with no path", bare, flown], ["a flow from its source", PICTURES.steps, (p) => p.waitForSelector(".rbchat-diagram-box svg a")]]) {
+    const { page } = await asked([["diagram", d], ["text", { text: "A flow." }]]);
+    await drawn(page);
+    assert.ok(!(await reading(page)).includes(GREEN_SENTENCE), name);
+    await page.close();
+  }
+});
+
+// ─── The switch ────────────────────────────────────────────────────────────────────────────
+
+const SWITCH = `dialog.rbmodal[open] .rbchat-success-switch`;
+const attr = (page) => page.evaluate(() => document.documentElement.getAttribute("data-chat-success"));
+const keptKey = (page) => page.evaluate(() => localStorage.getItem("chat-success"));
+test("the dialog's switch turns the success path off and on, and is kept", async () => {
+  const d = PICTURES["steps-file"], at = pathElements();
+  const { page, errors } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await expanded(page);
+  assert.equal(await page.$$eval(`dialog.rbmodal[open] .rbmodal-head .rbchat-success-switch, ${SWITCH}`, (els) => new Set(els).size), 1, "one switch in the head");
+  assert.equal(await page.$eval(SWITCH, (b) => b.textContent), "Success path");
+  assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "true");
+  assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("data-tip")), "Success path on or off \u00b7 s");
+  assertGreen(await pathLook(page, DIALOG, at), "on, the dialog");
+  const off = async (where) => {
+    assert.equal(await attr(page), "off", `${where}: the root says off`);
+    assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "false", `${where}: unpressed`);
+    assert.equal(await keptKey(page), "off", `${where}: kept`);
+    for (const root of [DIALOG, COLUMN]) {
+      const look = await pathLook(page, root, at);
+      assert.deepEqual({ stroke: look.line.stroke, head: look.line.head }, { stroke: look.gray, head: look.gray }, `${where}: the marked line is the viewer's gray in ${root}`);
+    }
+  };
+  await page.click(SWITCH);
+  await off("a click");
+  // A fresh page in the same context draws the flow with the path off and the switch unpressed.
+  await page.reload();
+  await flown(page);
+  assert.equal(await attr(page), "off", "the next page starts off");
+  await expanded(page);
+  assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "false");
+  const look = await pathLook(page, DIALOG, at);
+  assert.equal(look.line.stroke, look.gray, "drawn with the path off");
+  await page.click(SWITCH);
+  assert.equal(await attr(page), null, "a second click turns it on");
+  assert.equal(await keptKey(page), null, "and removes the key");
+  assertGreen(await pathLook(page, DIALOG, at), "on again, the dialog");
+  assertGreen(await pathLook(page, COLUMN, at), "on again, the column");
+  // The key does the same.
+  await page.keyboard.press("s");
+  assert.equal(await attr(page), "off", "s turns it off");
+  assert.equal(await keptKey(page), "off");
+  await page.keyboard.press("s");
+  assert.equal(await attr(page), null, "s turns it on");
+  assert.equal(await keptKey(page), null);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the switch is named by its word alone and offers its key", async () => {
+  for (const [lang, word] of [["en", "Success path"], ["de", "Erfolgspfad"]]) {
+    const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    await page.evaluate((l) => document.documentElement.setAttribute("lang", l), lang);
+    await expanded(page);
+    assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-label")), word, `${lang}: the name is the word alone`);
+    assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-keyshortcuts")), "s", `${lang}: the key`);
+    await page.close();
+  }
+});
+
+test("a focused switch shows a focus ring", async () => {
+  const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await expanded(page);
+  assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "true");
+  await page.focus(SWITCH);
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.$eval(SWITCH, (b) => b === document.activeElement && b.matches(":focus-visible")), true, "focused by keyboard");
+  assert.equal(await page.$eval(SWITCH, (b) => getComputedStyle(b).outlineStyle), "solid");
+  await page.close();
+});
+
+test("no switch for a flow without a path, or another picture", async () => {
+  const { success, ...bare } = PICTURES["steps-file"];
+  const cases = [["a path with no elements", { ...bare, success: { ways: [], elements: [] } }], ["no success at all", bare]];
+  for (const [name, d] of cases) {
+    const { page, errors } = await asked([["diagram", d], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+    await flown(page);
+    await expanded(page);
+    assert.equal(await page.$$eval(".rbchat-success-switch", (els) => els.length), 0, name);
+    assert.deepEqual(errors, [], name);
+    await page.close();
+  }
+  for (const [name, d] of [["a flow from its source", PICTURES.steps], ["a process picture", PICTURES.process]]) {
+    const { page } = await asked([["diagram", d], ["text", { text: "A picture." }]], { viewport: { width: 1280, height: 900 } });
+    await page.waitForSelector(".rbchat-diagram-box svg a");
+    await page.click(".rbchat-diagram .rbchat-diagram-full");
+    await page.waitForSelector("dialog.rbmodal[open] .rbchat-diagram-box svg a");
+    assert.equal(await page.$$eval(".rbchat-success-switch", (els) => els.length), 0, name);
+    await page.close();
+  }
+});
+
+test("a path naming ids the drawing lacks shows no switch", async () => {
+  const { success, ...bare } = PICTURES["steps-file"];
+  const { page } = await asked([["diagram", { ...bare, success: { ways: [], elements: ["Step_none"] } }], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await expanded(page);
+  assert.equal(await page.$$eval(".rbchat-success-switch", (els) => els.filter((e) => e.offsetParent !== null).length), 0, "none shows");
+  await page.keyboard.press("s");
+  assert.equal(await attr(page), null, "and s does nothing");
+  await page.close();
+});
+
+test("s does nothing in a flow without a path after one with a path was open", async () => {
+  const { success, ...bare } = PICTURES["steps-file"];
+  const page = await talked([[["diagram", PICTURES["steps-file"]], ["text", { text: "A path." }]], [["diagram", bare], ["text", { text: "No path." }]]]);
+  await page.waitForFunction(() => document.querySelectorAll(".rbchat-diagram-box .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by").length === 2);
+  await page.locator(".rbchat-diagram .rbchat-diagram-full").nth(0).click();
+  await page.waitForSelector(`${DIALOG} .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by`);
+  assert.equal(await page.$$eval(".rbchat-success-switch", (els) => els.filter((e) => e.offsetParent !== null).length), 1, "the first flow shows it");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog.rbmodal[open]", { state: "detached" });
+  // Pressed as the dialog opens, before its drawing is whole, where the old switch's state stood.
+  await page.evaluate(() => new Promise((done) => {
+    const watch = new MutationObserver(() => {
+      const dialog = document.querySelector("dialog.rbmodal[open]");
+      if (!dialog) return;
+      watch.disconnect();
+      dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+      done();
+    });
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    document.querySelectorAll(".rbchat-diagram .rbchat-diagram-full")[1].click();
+  }));
+  await page.waitForSelector(`${DIALOG} .rbchat-flow:not(.rbchat-flow-next) a.bjs-powered-by`);
+  assert.equal(await attr(page), null, "s changes nothing");
+  assert.equal(await keptKey(page), null, "and keeps nothing");
+  await page.close();
+});
+
+test("the switch works where storage refuses", async () => {
+  const at = pathElements();
+  const { page, errors } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await page.evaluate(() => { Storage.prototype.setItem = function () { throw new DOMException("The quota has been exceeded.", "QuotaExceededError"); }; });
+  await expanded(page);
+  await page.click(SWITCH);
+  assert.equal(await attr(page), "off");
+  assert.equal(await page.$eval(SWITCH, (b) => b.getAttribute("aria-pressed")), "false");
+  const look = await pathLook(page, DIALOG, at);
+  assert.equal(look.line.stroke, look.gray, "off for the page");
+  await page.keyboard.press("s");
+  assert.equal(await attr(page), null, "and on again");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the switch shows the hand and the path does not", async () => {
+  const at = pathElements();
+  const { page } = await asked([["diagram", PICTURES["steps-file"]], ["text", { text: "Build a change." }]], { viewport: { width: 1280, height: 900 } });
+  await flown(page);
+  await expanded(page);
+  assert.equal(await page.$eval(SWITCH, (b) => getComputedStyle(b).cursor), "pointer");
+  // A marked element's cursor is its unmarked neighbor's, whichever that is.
+  const cursors = () => page.$eval(DIALOG, (box, at) => {
+    const g = (id) => box.querySelector(`.djs-element[data-element-id="${id}"]`);
+    const of = (id) => getComputedStyle(g(id).querySelector(":scope > .djs-visual > :is(rect,path,polygon,circle)")).cursor;
+    return { marked: of(at.line), off: of(at.off) };
+  }, at);
+  const on = await cursors();
+  assert.equal(on.marked, on.off, "a marked line shows what an unmarked one does");
+  await page.close();
+});
+
 // ─── Kept for the session ──────────────────────────────────────────────────────────────────
 
 // A conversation of several answers, one question each, on a fresh tab; `init` runs in the page
@@ -815,6 +1217,7 @@ test("a full store costs the oldest flows their files and keeps the conversation
   const pictures = kept.turns.filter((t) => t.role === "assistant").map((t) => t.diagrams[0]);
   assert.ok(pictures.every((d) => typeof d.mermaid === "string"), "each keeps its source");
   assert.equal("elements" in pictures[0], false, "the one without a file keeps no elements either");
+  assert.deepEqual(pictures[0].success, { ways: PICTURES["steps-file"].success.ways }, "nor its path's ids, and keeps its ways");
   assert.equal(await page.$$eval(".rbchat-assistant .rbchat-flow:not(.rbchat-flow-next)", (els) => els.length), 3, "on this page nothing changes its kind");
   // Drawn again on the next page: the oldest from its source, the two newer from their files.
   await page.reload();
@@ -822,6 +1225,8 @@ test("a full store costs the oldest flows their files and keeps the conversation
   await page.waitForSelector(".rbchat-assistant .rbchat-diagram-box svg[aria-roledescription]");
   const kinds = await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => figs.map((f) => (f.querySelector(".rbchat-flow") ? "file" : f.querySelector("svg[aria-roledescription]") ? "source" : "none")));
   assert.deepEqual(kinds, ["source", "file", "file"]);
+  const marked = await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => figs.map((f) => f.querySelectorAll(".rbchat-success").length));
+  assert.deepEqual(marked.map((n) => n > 0), [false, true, true], "the path is drawn only where the file is");
   assert.equal(await page.$$eval(".rbchat-assistant .rbchat-diagram", (figs) => !!figs[0].querySelector(".rbchat-diagram-save")), false, "the oldest offers no file");
   await page.close();
 });
