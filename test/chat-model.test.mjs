@@ -113,12 +113,12 @@ test("modelMenuShowsGranted: /model offers Sonnet 5 and what the roles grant, th
   assert.match(await p.$eval(".rbchat-log", (l) => l.textContent), /Choose a model/);
   assert.deepEqual(await lastMenu(p, n + 1), [
     { n: "1", q: "Sonnet 5", current: true, marked: true },
-    { n: "2", q: "Opus 5.5", current: false, marked: false }
+    { n: "2", q: "Opus 5.6", current: false, marked: false }
   ]);
   assert.match(await keys(p), /1-2 pick/);
   await type(p, "2");
-  await p.waitForFunction(() => /Opus 5\.5 · low/.test(document.querySelector(".rbchat-keys").textContent));
-  assert.deepEqual(await choice(p), { model: "claude-opus-5-5", effort: "low" });
+  await p.waitForFunction(() => /Opus 5\.6 · low/.test(document.querySelector(".rbchat-keys").textContent));
+  assert.deepEqual(await choice(p), { model: "claude-opus-5-6", effort: "low" });
   assert.equal(await p.$eval("section.rbchat textarea", (t) => t.value), "");
   await type(p, "/model");
   assert.deepEqual((await lastMenu(p, n + 2)).map((r) => r.current), [false, true], "the pick is marked next time");
@@ -152,10 +152,10 @@ test("postCarriesChoice: the next message carries the model and the effort chose
   let n = await menus(p);
   await type(p, "/model"); await lastMenu(p, ++n); await type(p, "2");
   await type(p, "/effort"); await lastMenu(p, ++n); await type(p, "3");
-  await p.waitForFunction(() => /Opus 5\.5 · high/.test(document.querySelector(".rbchat-keys").textContent));
+  await p.waitForFunction(() => /Opus 5\.6 · high/.test(document.querySelector(".rbchat-keys").textContent));
   await ask(p, "What is an owner?");
   assert.equal(posted.length, 1);
-  assert.equal(posted[0].body.model, "claude-opus-5-5");
+  assert.equal(posted[0].body.model, "claude-opus-5-6");
   assert.equal(posted[0].body.effort, "high");
   assert.deepEqual(posted[0].body.messages, [{ role: "user", content: "What is an owner?" }]);
   await context.close();
@@ -164,7 +164,7 @@ test("postCarriesChoice: the next message carries the model and the effort chose
 test("visitorSendsNoChoice: a visitor's body has no model or effort, whatever the browser remembers", async () => {
   for (const address of ["/", "/plain"]) {
     const { page: p, context } = await arrive(address);
-    await p.evaluate(() => localStorage.setItem("chat-choice", JSON.stringify({ model: "claude-opus-5-5", effort: "max" })));
+    await p.evaluate(() => localStorage.setItem("chat-choice", JSON.stringify({ model: "claude-opus-5-6", effort: "max" })));
     await ask(p, "What is an owner?");
     assert.equal(posted.length, 1, address);
     assert.ok(!("model" in posted[0].body) && !("effort" in posted[0].body), address + ": " + JSON.stringify(posted[0].body));
@@ -213,15 +213,26 @@ test("renamedChoiceCarriesOver: a remembered Fable 5.1 goes as Fable 5.2 where t
   await context.close();
 });
 
+test("renamedOpusCarriesOver: a remembered Opus 5.5 goes as Opus 5.6 where the sign-in grants opus", async () => {
+  const { page: p, context } = await arrive("/", OPUS);
+  await login(p);
+  await p.evaluate(() => localStorage.setItem("chat-choice", JSON.stringify({ model: "claude-opus-5-5", effort: "high" })));
+  await ask(p, "What is an owner?");
+  assert.equal(posted[0].body.model, "claude-opus-5-6");
+  assert.equal(posted[0].body.effort, "high", "the effort the reader chose stays");
+  assert.deepEqual(await choice(p), { model: "claude-opus-5-6", effort: "high" }, "the remembered choice is written as its successor");
+  await context.close();
+});
+
 test("byLineShown: done.by puts the model and effort that answered beside the cite line, and none without it", async () => {
   const { page: p, context } = await arrive("/", OPUS);
   await login(p);
   const cite = 'event: cite\ndata: {"id":"owner","title":"Owner","type":"concept"}\n\n';
-  answer = { stream: 'event: text\ndata: {"text":"An answer."}\n\n' + cite + 'event: done\ndata: {"model":null,"by":{"model":"claude-opus-5-5","effort":"high"}}\n\n' };
+  answer = { stream: 'event: text\ndata: {"text":"An answer."}\n\n' + cite + 'event: done\ndata: {"model":null,"by":{"model":"claude-opus-5-6","effort":"high"}}\n\n' };
   await ask(p, "What is an owner?");
   const line = await p.$eval(".rbchat-assistant .rbchat-cites", (c) => c.textContent);
   assert.match(line, /Owner/);
-  assert.match(line, /Opus 5\.5 · high$/);
+  assert.match(line, /Opus 5\.6 · high$/);
   answer = { stream: 'event: text\ndata: {"text":"Another."}\n\n' + cite + 'event: done\ndata: {"model":null}\n\n' };
   await ask(p, "And who leads it?");
   const lines = await p.$$eval(".rbchat-assistant", (a) => a.map((x) => x.textContent));
@@ -230,7 +241,7 @@ test("byLineShown: done.by puts the model and effort that answered beside the ci
   // The tab keeps it with the answer, so the next page names it too.
   await p.reload();
   await p.waitForSelector("section.rbchat:not([hidden]) .rbchat-assistant");
-  assert.deepEqual(await p.$$eval(".rbchat-by", (b) => b.map((x) => x.textContent)), ["Opus 5.5 · high"]);
+  assert.deepEqual(await p.$$eval(".rbchat-by", (b) => b.map((x) => x.textContent)), ["Opus 5.6 · high"]);
   await context.close();
 });
 
