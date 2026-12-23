@@ -207,7 +207,7 @@ test("/logout forgets the tokens, ends the session at the issuer, and the next m
 test("a lapsed token is not sent: the sign-in is forgotten, a line says Sonnet 5 answers, the question goes as a visitor's, and the conversation outlives signing in again", async () => {
   const { page: p, context } = await arrive("/deep/page");
   await login(p);
-  await p.evaluate(() => localStorage.setItem("chat-choice", JSON.stringify({ model: "claude-opus-5-5", effort: "low" })));
+  await p.evaluate(() => localStorage.setItem("chat-choice", JSON.stringify({ model: "claude-opus-5-6", effort: "low" })));
   await ask(p, "What is an owner?");
   const lapsed = issuer.mint(-60);
   await p.evaluate((t) => { const s = JSON.parse(localStorage.getItem("chat-signin")); s.access = t; localStorage.setItem("chat-signin", JSON.stringify(s)); }, lapsed);

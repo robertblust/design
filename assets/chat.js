@@ -1044,14 +1044,14 @@
   var CHAT_MODELS = [
     { id: "claude-sonnet-5", label: "Sonnet 5", role: null },
     { id: "claude-sonnet-5-5", label: "Sonnet 5.5", role: "sonnet-5-5" },
-    { id: "claude-opus-5-5", label: "Opus 5.5", role: "opus" },
+    { id: "claude-opus-5-6", label: "Opus 5.6", role: "opus" },
     { id: "claude-fable-5-2", label: "Fable 5.2", role: "fable" },
     { id: "claude-haiku-5-5", label: "Haiku 5.5", role: "haiku" }
   ];
   // A model the table no longer offers, by the model that took its place under the same role. A
   // reader's remembered choice is read through it, so a reader who chose the one they were granted
   // keeps choosing it when it is replaced, rather than going back to Sonnet 5 without a word.
-  var RENAMED_MODELS = { "claude-fable-5-1": "claude-fable-5-2" };
+  var RENAMED_MODELS = { "claude-fable-5-1": "claude-fable-5-2", "claude-opus-5-5": "claude-opus-5-6" };
   var CHAT_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
   var ROLES_CLAIM = "urn:zitadel:iam:org:project:roles";
   function own(o, k){ return o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k); }
